@@ -2,7 +2,7 @@ import { esc } from './utils.js';
 import { typeBadge } from './opportunities.js';
 import { readPeerReviews, showReviewError, reviewCheckbox, handleReviewChange } from './alpha-reviews.js';
 
-export async function initSystemAlphas(systemName, selectedCommander) {
+export async function initSystemAlphas(systemName, selectedCommander, { onTypes, isTypeSelected }) {
   const flags = globalThis.window?.FEATURE_FLAGS || {};
   const commander = selectedCommander.trim();
   const allowed = (flags.alpha_time_trials_for || []).some(name => name.toLowerCase() === commander.toLowerCase());
@@ -11,8 +11,6 @@ export async function initSystemAlphas(systemName, selectedCommander) {
   const section = document.getElementById('system-alphas');
   const table = document.getElementById('system-alpha-table');
   const status = document.getElementById('system-alpha-review-status');
-  const typeFilter = document.getElementById('system-alpha-type');
-  const filterLabel = document.getElementById('system-alpha-filter-label');
   section.hidden = false;
   if (!commander) {
     table.innerHTML = '<p class="empty-state">Select a profile to see Alpha races.</p>';
@@ -38,9 +36,7 @@ export async function initSystemAlphas(systemName, selectedCommander) {
     return;
   }
   const types = [...new Set(races.map(race => race.type).filter(Boolean))].sort();
-  typeFilter.innerHTML = '<option value="">All types</option>' +
-    types.map(type => `<option value="${esc(type)}">${esc(type)}</option>`).join('');
-  filterLabel.hidden = false;
+  onTypes(types);
   let sortBy = 'body';
   let sortDir = 'asc';
 
@@ -51,7 +47,7 @@ export async function initSystemAlphas(systemName, selectedCommander) {
     } catch (error) {
       showReviewError(status, error);
     }
-    const visible = races.filter(race => !typeFilter.value || race.type === typeFilter.value)
+    const visible = races.filter(race => isTypeSelected(race.type))
       .sort((a, b) => {
         const result = (a[sortBy] || '').localeCompare(b[sortBy] || '', undefined, { sensitivity: 'base' });
         return sortDir === 'asc' ? result : -result;
@@ -74,7 +70,6 @@ export async function initSystemAlphas(systemName, selectedCommander) {
       <tbody>${rows}</tbody></table>` : '<p class="empty-state">No Alpha races match the selected type.</p>';
   }
 
-  typeFilter.addEventListener('change', render);
   table.addEventListener('change', event => handleReviewChange(event, status));
   table.addEventListener('click', event => {
     const header = event.target.closest('.th-sortable');
@@ -88,4 +83,5 @@ export async function initSystemAlphas(systemName, selectedCommander) {
     render();
   });
   render();
+  return render;
 }

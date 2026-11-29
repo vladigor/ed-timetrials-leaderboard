@@ -10,6 +10,9 @@ let sortBy = localStorage.getItem(`${STORAGE_PREFIX}sort`) || 'name';
 let sortDir = localStorage.getItem(`${STORAGE_PREFIX}sort_dir`) || 'asc';
 let daylightOnly = false;
 let selectedTypes = null;
+let knownTypes = new Set();
+let alphaTypes = [];
+let renderAlphaRaces = null;
 let daynightBulk = null;
 const selectedCommander = localStorage.getItem('tt_filter_cmdr') || '';
 
@@ -76,7 +79,13 @@ async function loadSystem() {
 
     renderCreators();
     renderTypeFilters();
-    void initSystemAlphas(page.system_name, selectedCommander);
+    void initSystemAlphas(page.system_name, selectedCommander, {
+      onTypes: types => {
+        alphaTypes = types;
+        renderTypeFilters();
+      },
+      isTypeSelected: type => selectedTypes === null || selectedTypes.has(type),
+    }).then(renderAlpha => { renderAlphaRaces = renderAlpha; });
   } catch (_error) {
     showError('Could not load system data.');
   }
@@ -120,12 +129,15 @@ function renderCreators() {
 }
 
 function renderTypeFilters() {
-  const types = [...new Set(races.map(race => race.type).filter(Boolean))].sort();
+  const types = [...new Set([...races.map(race => race.type), ...alphaTypes].filter(Boolean))].sort();
   if (selectedTypes === null) {
     selectedTypes = new Set(types);
   } else {
-    selectedTypes = new Set([...selectedTypes].filter(type => types.includes(type)));
+    for (const type of types) {
+      if (!knownTypes.has(type)) selectedTypes.add(type);
+    }
   }
+  knownTypes = new Set(types);
   typeFilters.innerHTML = types.map(type => `
     <label class="filter-toggle system-type-option">
       <input type="checkbox" value="${esc(type)}" ${selectedTypes.has(type) ? 'checked' : ''}>
@@ -138,6 +150,7 @@ function renderTypeFilters() {
       if (input.checked) selectedTypes.add(input.value);
       else selectedTypes.delete(input.value);
       render();
+      if (renderAlphaRaces) renderAlphaRaces();
     });
   });
 }
