@@ -2209,14 +2209,19 @@
   },
   "VLADIGOR-Blackiron Raised Raceway": {
     "map": {
-      "thumbnail": "maps/thumbnails/Blackiron Raised Raceway map.png",
-      "target": "maps/Blackiron Raised Raceway map.png"
+      "thumbnail": "maps/thumbnails/blackiron_raised_raceway.png",
+      "target": "maps/blackiron_raised_raceway.png"
     },
     "links": [
       {
         "label": "Demo video",
         "type": "video",
         "url": "https://youtu.be/TwJ43uTTAko?si=h5hUTgrfMRSP1_8X"
+      },
+      {
+        "label": "Expert video",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=JnKBzG7QRBQ"
       }
     ]
   }
