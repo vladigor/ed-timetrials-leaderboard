@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{{ system_name }} — Elite TT Leaderboards{% endblock %}
+
+{% block meta_description %}<meta name="description" content="{{ system_description if system_description else 'Time trials starting in ' ~ system_name ~ ' in Elite Dangerous' }}">{% endblock %}
+
+{% block extra_head %}
+  <meta property="og:title" content="{{ system_name }} — Elite TT Leaderboards">
+  <meta property="og:description" content="{{ system_description if system_description else 'Time trials starting in ' ~ system_name ~ ' in Elite Dangerous' }}">
+  <meta property="og:type" content="website">
+{% endblock %}
+
+{% block content %}
+  <main class="page-wrapper system-page">
+    <div class="breadcrumb">
+      <a href="/">All Time Trials</a>
+      <span class="sep">›</span>
+      <span id="system-breadcrumb">Loading…</span>
+    </div>
+
+    <header class="system-header">
+      <div class="system-header-content">
+        <h1>
+          <span id="system-title">{{ system_name }}</span>
+          <button class="copy-btn" id="copy-system-name" data-copy="{{ system_name }}" title="Copy system name" aria-label="Copy system name">
+            <svg class="copy-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="12" height="12" aria-hidden="true">
+              <path fill="currentColor" d="M384 336H192c-8.8 0-16-7.2-16-16V64c0-8.8 7.2-16 16-16l140.1 0L400 115.9V320c0 8.8-7.2 16-16 16zM192 384H384c35.3 0 64-28.7 64-64V115.9c0-12.7-5.1-24.9-14.1-33.9L366.1 14.1c-9-9-21.2-14.1-33.9-14.1H192c-35.3 0-64 28.7-64 64V320c0 35.3 28.7 64 64 64zM64 128c-35.3 0-64 28.7-64 64V448c0 35.3 28.7 64 64 64H256c35.3 0 64-28.7 64-64V416H272v32c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16V192c0-8.8 7.2-16 16-16h32V128H64z"/>
+            </svg>
+          </button>
+        </h1>
+        <p id="system-blurb" class="system-blurb"></p>
+        {% if is_dev %}
+        <a id="edit-system-metadata" class="add-media-link" href="#">Edit system metadata</a>
+        {% endif %}
+      </div>
+      <div id="system-poster" class="system-poster" hidden></div>
+      <div id="system-video" class="system-video" hidden></div>
+    </header>
+
+    <section id="system-creators" class="system-creators" aria-label="Race creators" hidden></section>
+
+    <section class="filter-bar" aria-label="System race filters">
+      <div class="filter-group">
+        <span class="filter-group-label">Race type</span>
+        <div id="system-type-filters" class="system-type-filters"></div>
+      </div>
+      <div class="filter-group">
+        <label class="filter-toggle">
+          <input type="checkbox" id="system-daylight-only">
+          Only daylight
+        </label>
+      </div>
+    </section>
+
+    <div class="status-bar">
+      <span id="system-race-count" style="font-weight: bold; color: var(--text)"></span>
+    </div>
+
+    <div id="system-races-table" class="system-races-table">
+      <p class="loading-placeholder">Loading races…</p>
+    </div>
+  </main>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script type="module" src="/static/js/system.js?v={{ v }}"></script>
+{% endblock %}

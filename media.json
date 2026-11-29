@@ -2186,7 +2186,14 @@
     "map": {
       "thumbnail": "maps/thumbnails/grandma_got_run_over.png",
       "target": "maps/grandma_got_run_over.png"
-    }
+    },
+    "links": [
+      {
+        "label": "Demo video",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=qNjVFGPKDUk"
+      }
+    ]
   },
   "FOEHAMMERR-NephewOfGrandmaSLF": {
     "map": {

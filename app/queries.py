@@ -8,6 +8,7 @@ from typing import Any
 
 import aiosqlite
 
+from . import editorial_metadata
 from .database import get_db
 
 
@@ -29,6 +30,127 @@ async def get_race_meta(key: str) -> dict | None:
         ) as cursor:
             row = await cursor.fetchone()
         return _row_to_dict(row) if row else None
+    finally:
+        await db.close()
+
+
+async def get_system_page(system_name: str, include_unpublished: bool = False) -> dict | None:
+    """Return system-page metadata, optionally including unpublished records."""
+    for name, metadata in editorial_metadata.load_metadata(editorial_metadata.SYSTEMS_PATH).items():
+        if system_name.casefold() in (name.casefold(), metadata.get("slug", "").casefold()):
+            if include_unpublished or metadata.get("published", False):
+                return {**metadata, "system_name": name}
+            return None
+    return None
+
+
+async def list_published_systems() -> list[dict]:
+    """Return published system pages, ranked by current race count."""
+    pages = [
+        {**metadata, "system_name": name}
+        for name, metadata in editorial_metadata.load_metadata(
+            editorial_metadata.SYSTEMS_PATH
+        ).items()
+        if metadata.get("published", False)
+    ]
+    db = await get_db()
+    try:
+        async with db.execute(
+            """
+            SELECT system, COUNT(*) AS race_count FROM locations
+            WHERE lower(COALESCE(tags, '')) NOT LIKE '%inactive%'
+            GROUP BY system COLLATE NOCASE
+            """
+        ) as cursor:
+            rows = await cursor.fetchall()
+        counts = {row["system"].casefold(): row["race_count"] for row in rows}
+        for page in pages:
+            page["race_count"] = counts.get(page["system_name"].casefold(), 0)
+        return sorted(pages, key=lambda page: (-page["race_count"], page["system_name"].casefold()))
+    finally:
+        await db.close()
+
+
+async def list_system_races(system_name: str, commander_pos: str | None = None) -> list[dict]:
+    """Return active races that start in a system."""
+    db = await get_db()
+    try:
+        async with db.execute(
+            """
+            SELECT
+                l.key,
+                l.name,
+                l.type,
+                l.version,
+                l.system,
+                l.station,
+                l.address,
+                l.created_at,
+                l.creator,
+                l.tags,
+                (SELECT COUNT(DISTINCT name) FROM results WHERE location = l.key) AS entry_count,
+                MAX(r.updated) AS last_activity,
+                CASE WHEN dc.until_utc > strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+                     THEN dc.state ELSE NULL END AS daylight_state
+            FROM locations l
+            LEFT JOIN (
+                SELECT name, location, MAX(updated) AS updated
+                FROM results
+                GROUP BY name, location
+            ) r ON r.location = l.key
+            LEFT JOIN daylight_cache dc ON dc.race_key = l.key
+            WHERE l.system = ? COLLATE NOCASE
+              AND (l.tags IS NULL OR lower(l.tags) NOT LIKE '%inactive%')
+            GROUP BY l.key
+            ORDER BY l.sort
+            """,
+            (system_name,),
+        ) as cursor:
+            rows = await cursor.fetchall()
+        races = [_row_to_dict(row) for row in rows]
+        overrides = editorial_metadata.load_metadata(editorial_metadata.RACES_PATH)
+        for race in races:
+            override = overrides.get(race["key"], {})
+            race["station"] = override.get("station") or race["station"]
+            race["body"] = override.get("body") or editorial_metadata.normalise_body(
+                race["system"], race["address"]
+            )
+            async with db.execute(
+                "SELECT key, value FROM constraints WHERE location = ?",
+                (race["key"],),
+            ) as cursor:
+                race["constraints"] = [_row_to_dict(row) for row in await cursor.fetchall()]
+            race["cmdr_position"] = None
+            if commander_pos:
+                async with db.execute(
+                    """
+                    SELECT CASE WHEN EXISTS(
+                        SELECT 1 FROM results WHERE location = ? AND name = ?
+                    ) THEN (
+                        SELECT COUNT(*) + 1
+                        FROM (
+                            SELECT name, MIN(time) AS best
+                            FROM results
+                            WHERE location = ?
+                            GROUP BY name
+                        ) t
+                        WHERE t.best < (
+                            SELECT MIN(time) FROM results
+                            WHERE location = ? AND name = ?
+                        )
+                    ) ELSE NULL END AS position
+                    """,
+                    (
+                        race["key"],
+                        commander_pos,
+                        race["key"],
+                        race["key"],
+                        commander_pos,
+                    ),
+                ) as cursor:
+                    position_row = await cursor.fetchone()
+                    race["cmdr_position"] = position_row["position"] if position_row else None
+        return races
     finally:
         await db.close()
 

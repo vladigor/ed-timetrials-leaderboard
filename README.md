@@ -74,6 +74,15 @@ To deploy updates:
 git pull && sudo systemctl restart tt-leaderboard
 ```
 
+### System pages and location corrections
+
+In the dev environment, use `/system/<system-name>/add-metadata` to publish a
+system page and `/race/<race-key>/edit-metadata` to override its starting station
+or body. Blank override fields use the imported values. System page details are
+stored in `systems-metadata.json`, and race corrections in `race-location-overrides.json`;
+poster images and thumbnails are stored under `systems/`. Include the changed
+JSON and image files in the deployment so they are available after `git pull`.
+
 ## Environment variables (`.env`)
 
 All configuration is read from `.env` at startup. Copy `.env` to the deployment directory and adjust as needed. Changes require a service restart.

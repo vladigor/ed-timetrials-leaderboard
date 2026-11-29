@@ -92,16 +92,18 @@ def _parse_location(row: list[str]) -> dict:
 
     # Extract creator from race key
     creator = _extract_creator(row[0])
+    system_name = row[2] if len(row) > 2 else ""
+    address = row[8] if len(row) > 8 else ""
 
     return {
         "key": row[0],
         "name": row[1],
-        "system": row[2] if len(row) > 2 else "",
+        "system": system_name,
         "station": row[3] if len(row) > 3 else "",
         "coords": row[4] if len(row) > 4 else "",
         "type": _normalise_race_type(row[0], row[5] if len(row) > 5 else ""),
         "version": version,
-        "address": row[8] if len(row) > 8 else "",
+        "address": address,
         "sort": sort,
         "creator": creator,
         "constraints": constraints,

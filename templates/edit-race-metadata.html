@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Metadata - {{ race.name }}{% endblock %}
+
+{% block content %}
+<main class="page-wrapper add-media-page">
+  <div class="breadcrumb">
+    <a href="/">All Time Trials</a>
+    <span class="sep">›</span>
+    <a href="/race/{{ race.key }}">{{ race.name }}</a>
+    <span class="sep">›</span>
+    <span>Edit Metadata</span>
+  </div>
+
+  <h1 class="page-title">Edit Race Metadata</h1>
+
+  <p class="muted">
+    These developer overrides augment imported race data without overwriting the source values.
+    Leave a field blank to clear its override.
+  </p>
+
+  <form method="POST" class="media-form">
+    <div class="form-section">
+      <label for="station">Station</label>
+      <input type="text" id="station" name="station" class="form-input" value="{{ override.station or '' }}" placeholder="{{ effective_station }}">
+    </div>
+
+    <div class="form-section">
+      <label for="body">Body</label>
+      <input type="text" id="body" name="body" class="form-input" value="{{ override.body or '' }}" placeholder="{{ effective_body }}">
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-primary">Save Metadata</button>
+      <a href="/race/{{ race.key }}" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+</main>
+{% endblock %}

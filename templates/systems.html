@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Popular Racing Systems — Elite TT Leaderboards{% endblock %}
+
+{% block content %}
+<main class="page-wrapper">
+  <div class="breadcrumb">
+    <a href="/">All Time Trials</a>
+    <span class="sep">›</span>
+    <span>Popular Racing Systems</span>
+  </div>
+
+  <h1 class="systems-title">Popular Racing Systems</h1>
+
+  {% if systems %}
+  <div class="systems-grid">
+    {% for system in systems %}
+    <a class="system-card" href="/system/{{ system.slug }}">
+      {% if system.thumbnail_path or system.poster_path %}
+      <img class="system-card-image" src="/{{ system.thumbnail_path or system.poster_path }}" alt="{{ system.system_name }} poster" loading="lazy">
+      {% endif %}
+      <div class="system-card-body">
+        <h2>{{ system.system_name }}</h2>
+        {% if system.blurb %}
+        <p>{{ system.blurb }}</p>
+        {% endif %}
+        <span class="muted">{{ system.race_count }} active race{% if system.race_count != 1 %}s{% endif %}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty-state">No published race systems.</p>
+  {% endif %}
+</main>
+{% endblock %}

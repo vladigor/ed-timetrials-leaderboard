@@ -64,6 +64,7 @@ class NavigationTests(unittest.TestCase):
                     {"href": "/thefts", "label": "Thefts"},
                     {"href": "/creators", "label": "Creators"},
                     {"href": "/cafe-saturday", "label": "Cafe Sat"},
+                    {"href": "/systems", "label": "Popular Racing Systems"},
                 ]
 
                 expected = sorted(

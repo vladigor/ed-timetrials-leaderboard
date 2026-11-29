@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}FDev WTF — Elite TT Leaderboards{% endblock %}
+
+{% block meta_description %}<meta name="description" content="FDev WTF page">{% endblock %}
+
+{% block content %}
+  <main class="page-wrapper guide-page">
+
+    <div class="breadcrumb">
+      <a href="/">All Time Trials</a>
+      <span class="sep">›</span>
+      <span>FDev - What the heck?</span>
+    </div>
+
+    <div class="about-section guide-content fdev-wtf-content">
+      {{ content | safe }}
+    </div>
+
+  </main>
+{% endblock %}

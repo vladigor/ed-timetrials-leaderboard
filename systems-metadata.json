@@ -1,0 +1,29 @@
+{
+  "Wregoe FK-T b44-8": {
+    "slug": "wregoe-fk-t-b44-8",
+    "published": true,
+    "blurb": "Welcome to Wregoe FK-T b44-8, home of the famous Wregoe Raceway and Casino.\r\n\r\nAfter earning his billions hauling and as a deadly combat pilot, our system architect Cmdr Foehammerr decided to turn his home system into a racing playground and is now frequented regularly by the galaxy's Elite Racers.\r\n\r\nBlah blah blah\r\n\r\nHere Wregoe!",
+    "poster_path": "system-assets/wregoe-fk-t-b44-8/Wregoe FK-T b44-8.png",
+    "thumbnail_path": "system-assets/wregoe-fk-t-b44-8/thumbnails/Wregoe FK-T b44-8.png",
+    "video_url": "",
+    "updated_at": "2026-11-29T16:25:17Z"
+  },
+  "Tucanae Sector DL-Y d58": {
+    "slug": "tucanae-sector-dl-y-d58",
+    "published": true,
+    "blurb": "Welcome to the home of the Boonta Eve Classic!\r\nHead down to the Mos Espa Grandstand Bar on  body 5 e and take a sip of Lavian Brandy as you watch the racers speed by.\r\n\r\nNow *this* is podracing!",
+    "poster_path": "system-assets/tucanae-sector-dl-y-d58/BoontaEveGrandArena.png",
+    "thumbnail_path": "system-assets/tucanae-sector-dl-y-d58/thumbnails/BoontaEveGrandArena.png",
+    "video_url": "https://www.youtube-nocookie.com/embed/UPOvDs8jh4k",
+    "updated_at": "2026-11-29T16:36:53Z"
+  },
+  "Col 285 Sector XK-O d6-90": {
+    "slug": "col-285-sector-xk-o-d6-90",
+    "published": true,
+    "blurb": "Kawasaki blurb will go here",
+    "poster_path": "system-assets/col-285-sector-xk-o-d6-90/kawasaki_placeholder.png",
+    "thumbnail_path": "system-assets/col-285-sector-xk-o-d6-90/thumbnails/kawasaki_placeholder.png",
+    "video_url": "",
+    "updated_at": "2026-11-29T16:45:03Z"
+  }
+}

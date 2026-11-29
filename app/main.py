@@ -6,12 +6,13 @@ import asyncio
 import json
 import logging
 import mimetypes
+import re
 import secrets
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlparse
 
 import httpx
 import markdown
@@ -20,6 +21,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from . import editorial_metadata
 from .config import (
     ALPHA_TIME_TRIALS_ENABLED,
     ALPHA_TIME_TRIALS_ENABLED_FOR,
@@ -44,12 +46,15 @@ from .queries import (
     get_rivals,
     get_stats,
     get_stats_with_limit,
+    get_system_page,
     list_commanders,
     list_creators,
     list_map_races,
     list_new_races,
+    list_published_systems,
     list_race_suggestions,
     list_races,
+    list_system_races,
 )
 from .scheduler import (
     full_refresh,
@@ -103,6 +108,35 @@ def add_powerplay_info(race: dict, commander: str | None) -> None:
                 race["powerplay"] = power
 
 
+def system_slug(system_name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", system_name.casefold()).strip("-")
+    return slug or "system"
+
+
+def youtube_embed_url(raw_url: str) -> str:
+    raw_url = raw_url.strip()
+    if not raw_url:
+        return ""
+    parsed = urlparse(raw_url)
+    host = (parsed.hostname or "").casefold()
+    video_id = ""
+    if host in {"youtu.be"}:
+        video_id = parsed.path.strip("/").split("/")[0]
+    elif host in {
+        "youtube.com",
+        "www.youtube.com",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com",
+    }:
+        if parsed.path.startswith("/embed/"):
+            video_id = parsed.path.split("/embed/", 1)[1].strip("/").split("/")[0]
+        else:
+            video_id = parse_qs(parsed.query).get("v", [""])[0]
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", video_id):
+        raise HTTPException(status_code=400, detail="Invalid YouTube URL")
+    return f"https://www.youtube-nocookie.com/embed/{video_id}"
+
+
 # Register WebP MIME type if not already known
 if not mimetypes.guess_type("test.webp")[0]:
     mimetypes.add_type("image/webp", ".webp")
@@ -154,7 +188,7 @@ async def add_security_headers(request: Request, call_next):
             "img-src 'self' data: blob: https:",
             "font-src 'self' data: https://cdnjs.cloudflare.com",
             "connect-src 'self'",
-            "frame-src 'none'",
+            "frame-src 'self' https://www.youtube-nocookie.com",
             "frame-ancestors 'self'",
             "object-src 'none'",
             "base-uri 'self'",
@@ -172,6 +206,12 @@ async def add_security_headers(request: Request, call_next):
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/maps", StaticFiles(directory=Path(__file__).parent.parent / "maps"), name="maps")
+(Path(__file__).parent.parent / "systems").mkdir(exist_ok=True)
+app.mount(
+    "/system-assets",
+    StaticFiles(directory=Path(__file__).parent.parent / "systems"),
+    name="system-assets",
+)
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.globals["alpha_time_trials_available"] = ALPHA_TIME_TRIALS_ENABLED or bool(
     ALPHA_TIME_TRIALS_ENABLED_FOR
@@ -227,7 +267,26 @@ async def race_page(request: Request, key: str):
             "powerplay_flag": POWERPLAY_ENABLED,
             "powerplay_enabled_for": sorted(POWERPLAY_ENABLED_FOR),
             "race_name": race_name,
+            "race_key": key,
             "race_description": race_description,
+        },
+    )
+
+
+@app.get("/system/{name}", response_class=HTMLResponse)
+async def system_page(request: Request, name: str):
+    system_name = name.strip()
+    page = await get_system_page(system_name)
+    if page is None:
+        raise HTTPException(status_code=404, detail="System page not found")
+    return templates.TemplateResponse(
+        "system.html",
+        {
+            "request": request,
+            "v": STATIC_VER,
+            "is_dev": ENV == "dev",
+            "system_name": page["system_name"],
+            "system_description": page["blurb"],
         },
     )
 
@@ -327,6 +386,15 @@ async def thefts_page(request: Request):
 @app.get("/map", response_class=HTMLResponse)
 async def map_page(request: Request):
     return templates.TemplateResponse("map.html", {"request": request, "v": STATIC_VER})
+
+
+@app.get("/systems", response_class=HTMLResponse)
+async def systems_page(request: Request):
+    systems = await list_published_systems()
+    return templates.TemplateResponse(
+        "systems.html",
+        {"request": request, "v": STATIC_VER, "systems": systems},
+    )
 
 
 @app.get("/races-list", response_class=HTMLResponse)
@@ -434,10 +502,186 @@ async def dw3_thanks_page(request: Request):
     )
 
 
+@app.get("/fdev-wtf", response_class=HTMLResponse)
+async def fdev_wtf_page(request: Request):
+    """Render the FDev WTF page from markdown."""
+    fdev_wtf_path = Path(__file__).parent.parent / "documentation" / "fdev-wtf.md"
+    fdev_wtf_content = fdev_wtf_path.read_text(encoding="utf-8")
+
+    # Configure markdown with extensions
+    md = markdown.Markdown(extensions=["tables", "fenced_code", "nl2br"])
+    html_content = md.convert(fdev_wtf_content)
+
+    return templates.TemplateResponse(
+        "fdev-wtf.html", {"request": request, "v": STATIC_VER, "content": html_content}
+    )
+
+
 @app.get("/community", response_class=HTMLResponse)
 async def community_page(request: Request):
     """Render the racing community page."""
     return templates.TemplateResponse("community.html", {"request": request, "v": STATIC_VER})
+
+
+@app.get("/race/{key}/edit-metadata", response_class=HTMLResponse)
+async def edit_race_metadata_page(request: Request, key: str):
+    if ENV != "dev":
+        raise HTTPException(
+            status_code=403, detail="Race metadata editor only available in dev mode"
+        )
+    race = await get_race(key)
+    if race is None:
+        raise HTTPException(status_code=404, detail="Race not found")
+
+    override = editorial_metadata.load_metadata(editorial_metadata.RACES_PATH).get(key, {})
+    effective_station = race["station"]
+    effective_body = editorial_metadata.normalise_body(race["system"], race["address"])
+    return templates.TemplateResponse(
+        "edit-race-metadata.html",
+        {
+            "request": request,
+            "v": STATIC_VER,
+            "race": race,
+            "override": override,
+            "effective_station": effective_station,
+            "effective_body": effective_body,
+        },
+    )
+
+
+@app.post("/race/{key}/edit-metadata")
+async def edit_race_metadata_submit(
+    key: str,
+    station: Annotated[str, Form()] = "",
+    body: Annotated[str, Form()] = "",
+):
+    if ENV != "dev":
+        raise HTTPException(
+            status_code=403, detail="Race metadata editor only available in dev mode"
+        )
+    race = await get_race(key)
+    if race is None:
+        raise HTTPException(status_code=404, detail="Race not found")
+
+    metadata = editorial_metadata.load_metadata(editorial_metadata.RACES_PATH)
+    entry = metadata.setdefault(key, {})
+    for field, value in (("station", station.strip()), ("body", body.strip())):
+        if value:
+            entry[field] = value
+        else:
+            entry.pop(field, None)
+    if not entry:
+        del metadata[key]
+    editorial_metadata.save_metadata(editorial_metadata.RACES_PATH, metadata)
+
+    safe_key = quote(race["key"], safe="")
+    return RedirectResponse(url=f"/race/{safe_key}", status_code=303)
+
+
+@app.get("/system/{name}/add-metadata", response_class=HTMLResponse)
+async def add_system_metadata_page(request: Request, name: str):
+    if ENV != "dev":
+        raise HTTPException(
+            status_code=403, detail="System metadata editor only available in dev mode"
+        )
+
+    races = await list_system_races(name)
+    if not races:
+        raise HTTPException(status_code=404, detail="No races start in this system")
+
+    page = await get_system_page(name, include_unpublished=True)
+    if page is None:
+        page = {
+            "system_name": races[0]["system"],
+            "slug": system_slug(races[0]["system"]),
+            "published": True,
+            "blurb": "",
+            "poster_path": "",
+            "thumbnail_path": "",
+            "video_url": "",
+        }
+
+    return templates.TemplateResponse(
+        "add-system-metadata.html",
+        {
+            "request": request,
+            "v": STATIC_VER,
+            "system_name": page["system_name"],
+            "existing": page,
+        },
+    )
+
+
+@app.post("/system/{name}/add-metadata")
+async def add_system_metadata_submit(
+    name: str,
+    poster_image: Annotated[UploadFile | None, File()] = None,
+    blurb: Annotated[str, Form()] = "",
+    video_url: Annotated[str, Form()] = "",
+    published: Annotated[str, Form()] = "0",
+):
+    if ENV != "dev":
+        raise HTTPException(
+            status_code=403, detail="System metadata editor only available in dev mode"
+        )
+
+    races = await list_system_races(name)
+    if not races:
+        raise HTTPException(status_code=404, detail="No races start in this system")
+
+    canonical_name = races[0]["system"]
+    slug = system_slug(canonical_name)
+    embed_url = youtube_embed_url(video_url)
+    systems = editorial_metadata.load_metadata(editorial_metadata.SYSTEMS_PATH)
+    if any(
+        existing_name.casefold() != canonical_name.casefold()
+        and entry.get("slug", "").casefold() == slug.casefold()
+        for existing_name, entry in systems.items()
+    ):
+        raise HTTPException(status_code=409, detail="System page slug already exists")
+    poster_path = ""
+    thumbnail_path = ""
+
+    page = await get_system_page(canonical_name, include_unpublished=True)
+    if page:
+        poster_path = page["poster_path"]
+        thumbnail_path = page["thumbnail_path"]
+
+    if poster_image and poster_image.filename:
+        from .media_utils import generate_thumbnail, save_uploaded_image
+
+        systems_dir = Path(__file__).parent.parent / "systems"
+        systems_dir.mkdir(exist_ok=True)
+        slug_dir = systems_dir / slug
+        slug_dir.mkdir(exist_ok=True)
+        try:
+            saved_path = await save_uploaded_image(poster_image, slug_dir)
+            await generate_thumbnail(saved_path, slug_dir / "thumbnails")
+            poster_path = f"system-assets/{slug}/{saved_path.name}"
+            thumbnail_path = f"system-assets/{slug}/thumbnails/{saved_path.name}"
+        except Exception as exc:
+            log.error("Failed to process system poster: %s", exc)
+            raise HTTPException(status_code=500, detail=f"Failed to process image: {exc}") from exc
+
+    existing_name = next(
+        (name for name in systems if name.casefold() == canonical_name.casefold()), canonical_name
+    )
+    systems[existing_name] = {
+        **systems.get(existing_name, {}),
+        "slug": slug,
+        "published": published == "1",
+        "blurb": blurb.strip(),
+        "poster_path": poster_path,
+        "thumbnail_path": thumbnail_path,
+        "video_url": embed_url,
+        "updated_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    editorial_metadata.save_metadata(editorial_metadata.SYSTEMS_PATH, systems)
+
+    suffix = "" if published == "1" else "/add-metadata"
+    return RedirectResponse(
+        url=f"/system/{quote(canonical_name, safe='')}{suffix}", status_code=303
+    )
 
 
 @app.get("/race/{key}/add-media", response_class=HTMLResponse)
@@ -580,6 +824,20 @@ async def api_races(
     for race in races:
         add_powerplay_info(race, effective_cmdr)
     return races
+
+
+@app.get("/api/system/{name}")
+async def api_system(name: str, commander_pos: str | None = Query(None)):
+    page = await get_system_page(name)
+    if page is None:
+        raise HTTPException(status_code=404, detail="System page not found")
+    races = await list_system_races(page["system_name"], commander_pos=commander_pos)
+    return {"system": page, "races": races}
+
+
+@app.get("/api/systems")
+async def api_systems():
+    return await list_published_systems()
 
 
 @app.get("/api/rivals")

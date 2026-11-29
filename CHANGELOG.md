@@ -1,5 +1,8 @@
 # Change log
 
+## 2026-11-29
+- Added systems page for popular racing systems
+
 ## 2026-11-12
 - Added Alphas page (`/alphas`), to list the races currently in Alpha.
 - Added a hamburger menu to the header and tidied up the header and footer links.
