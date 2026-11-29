@@ -1080,6 +1080,10 @@ a.info-badge:hover { opacity: .8; }
   white-space: nowrap;
 }
 
+.alpha-races-table tr:has(.peer-review-checkbox:checked) td {
+  color: var(--text-muted);
+}
+
 .alpha-races-table th:last-child {
   text-align: center;
 }
