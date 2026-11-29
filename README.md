@@ -82,6 +82,9 @@ or body. Blank override fields use the imported values. System page details are
 stored in `systems-metadata.json`, and race corrections in `race-location-overrides.json`;
 poster images and thumbnails are stored under `systems/`. Include the changed
 JSON and image files in the deployment so they are available after `git pull`.
+When Alpha time trials are enabled, system pages also show matching Alpha races
+for the selected profile. Their Tested checkboxes are shared with `/alphas` in
+the current browser; the published-race filters do not apply to the Alpha table.
 
 ## Environment variables (`.env`)
 

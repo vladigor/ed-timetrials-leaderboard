@@ -39,7 +39,7 @@
 
     <section id="system-creators" class="system-creators" aria-label="Race creators" hidden></section>
 
-    <section class="filter-bar" aria-label="System race filters">
+    <section class="filter-bar" aria-label="Published race filters">
       <div class="filter-group">
         <span class="filter-group-label">Race type</span>
         <div id="system-type-filters" class="system-type-filters"></div>
@@ -59,9 +59,24 @@
     <div id="system-races-table" class="system-races-table">
       <p class="loading-placeholder">Loading races…</p>
     </div>
+
+    <section id="system-alphas" class="system-alphas" aria-labelledby="system-alphas-title" hidden>
+      <h2 id="system-alphas-title" class="cmdr-section-heading">Alpha races</h2>
+      <p id="system-alpha-review-status" role="alert" hidden></p>
+      <label id="system-alpha-filter-label" hidden>Race type
+        <select id="system-alpha-type"><option value="">All types</option></select>
+      </label>
+      <div id="system-alpha-table" class="system-races-table"></div>
+    </section>
   </main>
 {% endblock %}
 
 {% block extra_scripts %}
+  <script nonce="{{ request.state.csp_nonce }}">
+    window.FEATURE_FLAGS = {
+      alpha_time_trials: {{ alpha_time_trials_enabled | tojson }},
+      alpha_time_trials_for: {{ alpha_time_trials_enabled_for | tojson }}
+    };
+  </script>
   <script type="module" src="/static/js/system.js?v={{ v }}"></script>
 {% endblock %}

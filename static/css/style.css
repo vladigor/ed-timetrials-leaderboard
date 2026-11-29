@@ -3507,6 +3507,14 @@ a.info-badge:hover { opacity: .8; }
   padding-bottom: 1.5rem;
 }
 
+.system-alphas {
+  margin-top: 2rem;
+}
+
+.system-alphas .alpha-tested {
+  text-align: center;
+}
+
 .systems-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

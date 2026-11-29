@@ -9,7 +9,18 @@ from app.main import _parse_alpha_time_trials, app
 class AlphaTimeTrialTests(unittest.IsolatedAsyncioTestCase):
     async def test_parser_keeps_only_alpha_races(self):
         rows = [
-            ["alpha-key", "Alpha Race", "System", "Station", "", "SRV", "", "ODY", "", "ALPHA"],
+            [
+                "alpha-key",
+                "Alpha Race",
+                "System",
+                "Station",
+                "",
+                "SRV",
+                "",
+                "ODY",
+                "System A 9 a",
+                "ALPHA",
+            ],
             ["prod-key", "Production Race", "System", "", "", "SHIP", "", "HRZ", "", "PROD"],
             ["author-key", "Author Race", "System", "", "", "SHIP", "", "ODY", "", "AUTHOR"],
         ]
@@ -23,6 +34,7 @@ class AlphaTimeTrialTests(unittest.IsolatedAsyncioTestCase):
                     "name": "Alpha Race",
                     "system": "System",
                     "station": "Station",
+                    "body": "A 9 a",
                     "type": "SRV",
                     "version": "ODYSSEY",
                 }
@@ -32,6 +44,15 @@ class AlphaTimeTrialTests(unittest.IsolatedAsyncioTestCase):
     async def test_parser_rejects_malformed_rows(self):
         with self.assertRaises(ValueError):
             _parse_alpha_time_trials([["too", "short"]])
+
+    async def test_parser_handles_named_and_missing_body(self):
+        races = _parse_alpha_time_trials(
+            [
+                ["one", "One", "Sol", "", "", "SHIP", "", "ODY", "Mars", "ALPHA"],
+                ["two", "Two", "Sol", "", "", "SHIP", "", "ODY", None, "ALPHA"],
+            ]
+        )
+        self.assertEqual([race["body"] for race in races], ["Mars", ""])
 
     async def test_api_requires_enabled_flag_or_allowed_commander(self):
         with (

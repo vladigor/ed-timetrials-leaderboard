@@ -152,6 +152,19 @@ class SystemPageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(page.status_code, 404)
         self.assertEqual(api.status_code, 404)
 
+    async def test_system_page_exposes_alpha_feature_flags(self):
+        await self._seed_published_system()
+        with (
+            patch("app.main.ALPHA_TIME_TRIALS_ENABLED", False),
+            patch("app.main.ALPHA_TIME_TRIALS_ENABLED_FOR", {"pilot"}),
+        ):
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                page = await client.get("/system/Test%20System")
+        self.assertIn("alpha_time_trials: false", page.text)
+        self.assertIn('alpha_time_trials_for: ["pilot"]', page.text)
+
     async def test_metadata_editor_is_dev_only_and_renders_for_known_system(self):
         await self._seed_published_system()
         with patch("app.main.ENV", "dev"):

@@ -1,5 +1,6 @@
 import { esc, ordinal, relativeTime, computeDaynightInfo } from './utils.js';
 import { typeBadge, renderTypeTags } from './opportunities.js';
+import { initSystemAlphas } from './system-alphas.js';
 
 const systemName = decodeURIComponent(location.pathname.split('/system/')[1] || '').split('/')[0];
 const STORAGE_PREFIX = 'tt_system_';
@@ -75,6 +76,7 @@ async function loadSystem() {
 
     renderCreators();
     renderTypeFilters();
+    void initSystemAlphas(page.system_name, selectedCommander);
   } catch (_error) {
     showError('Could not load system data.');
   }

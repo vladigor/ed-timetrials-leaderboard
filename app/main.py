@@ -287,6 +287,8 @@ async def system_page(request: Request, name: str):
             "is_dev": ENV == "dev",
             "system_name": page["system_name"],
             "system_description": page["blurb"],
+            "alpha_time_trials_enabled": ALPHA_TIME_TRIALS_ENABLED,
+            "alpha_time_trials_enabled_for": sorted(ALPHA_TIME_TRIALS_ENABLED_FOR),
         },
     )
 
@@ -1006,6 +1008,8 @@ def _parse_alpha_time_trials(rows: object) -> list[dict[str, str]]:
             raise ValueError(f"Invalid Alpha time-trial fields at index {index}")
         if row[9].strip().upper() != "ALPHA":
             continue
+        if row[8] is not None and not isinstance(row[8], str):
+            raise ValueError(f"Invalid Alpha time-trial address at index {index}")
 
         races.append(
             {
@@ -1014,6 +1018,7 @@ def _parse_alpha_time_trials(rows: object) -> list[dict[str, str]]:
                 "name": row[1],
                 "system": row[2],
                 "station": row[3],
+                "body": editorial_metadata.normalise_body(row[2], row[8] or ""),
                 "type": row[5].strip().upper(),
                 "version": {"ODY": "ODYSSEY", "HRZ": "HORIZONS"}.get(
                     row[7].strip().upper(), row[7].strip().upper()
