@@ -1,11 +1,12 @@
 import { esc, ordinal, relativeTime, computeDaynightInfo } from './utils.js';
 import { typeBadge, renderTypeTags } from './opportunities.js';
-import { initSystemAlphas } from './system-alphas.js';
+import { initCollectionAlphas } from './collection-alphas.js';
 
-const systemName = decodeURIComponent(location.pathname.split('/system/')[1] || '').split('/')[0];
+const slug = decodeURIComponent(location.pathname.split('/collections/')[1] || '').split('/')[0];
 const STORAGE_PREFIX = 'tt_system_';
 
 let races = [];
+let systems = [];
 let sortBy = localStorage.getItem(`${STORAGE_PREFIX}sort`) || 'name';
 let sortDir = localStorage.getItem(`${STORAGE_PREFIX}sort_dir`) || 'asc';
 let daylightOnly = false;
@@ -16,19 +17,19 @@ let renderAlphaRaces = null;
 let daynightBulk = null;
 const selectedCommander = localStorage.getItem('tt_filter_cmdr') || '';
 
-const breadcrumb = document.getElementById('system-breadcrumb');
-const title = document.getElementById('system-title');
-const blurb = document.getElementById('system-blurb');
+const breadcrumb = document.getElementById('collection-breadcrumb');
+const title = document.getElementById('collection-title');
+const blurb = document.getElementById('collection-blurb');
 const poster = document.getElementById('system-poster');
 const video = document.getElementById('system-video');
 const typeFilters = document.getElementById('system-type-filters');
 const daylightCheckbox = document.getElementById('system-daylight-only');
 const raceCount = document.getElementById('system-race-count');
-const tableContainer = document.getElementById('system-races-table');
+const systemsContainer = document.getElementById('collection-systems');
 
 async function init() {
-  if (!systemName) {
-    showError('No system name in URL.');
+  if (!slug) {
+    showError('No collection in URL.');
     return;
   }
 
@@ -38,64 +39,95 @@ async function init() {
     render();
   });
 
-  document.getElementById('copy-system-name').addEventListener('click', copySystemName);
-  tableContainer.addEventListener('click', handleTableSort);
+  systemsContainer.addEventListener('click', event => {
+    const copyButton = event.target.closest('.copy-btn');
+    if (copyButton) {
+      void copySystemName(copyButton);
+      return;
+    }
+    if (event.target.closest('.published-races')) handleTableSort(event);
+  });
 
-  await Promise.all([loadSystem(), loadDaynight()]);
-  applyDaylight();
-  render();
+  try {
+    await Promise.all([loadCollection(), loadDaynight()]);
+    applyDaylight();
+    render();
+  } catch (error) {
+    console.error('Failed to load collection:', error);
+    showError('Could not load collection data. Please try again later.');
+  }
 }
 
-async function loadSystem() {
-  try {
-    const url = new URL(`/api/system/${encodeURIComponent(systemName)}`, location.origin);
-    if (selectedCommander) url.searchParams.set('commander_pos', selectedCommander);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
-    const page = data.system;
-    races = data.races || [];
+async function loadCollection() {
+  const url = new URL(`/api/collections/${encodeURIComponent(slug)}`, location.origin);
+  if (selectedCommander) url.searchParams.set('commander_pos', selectedCommander);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = await response.json();
+  const page = data.collection;
+  systems = data.systems;
+  races = systems.flatMap(system => system.races);
 
-    breadcrumb.textContent = page.system_name;
-    title.textContent = page.system_name;
-    document.getElementById('copy-system-name').dataset.copy = page.system_name;
-    blurb.textContent = page.blurb || '';
-    blurb.hidden = !page.blurb;
+  breadcrumb.textContent = page.name;
+  title.textContent = page.name;
+  blurb.textContent = page.blurb || '';
+  blurb.hidden = !page.blurb;
 
-    const editLink = document.getElementById('edit-system-metadata');
-    if (editLink) editLink.href = `/system/${encodeURIComponent(page.system_name)}/add-metadata`;
-
-    if (page.video_url) {
-      const videoUrl = new URL(page.video_url);
-      videoUrl.searchParams.set('autoplay', '1');
-      videoUrl.searchParams.set('mute', '1');
-      video.innerHTML = `<iframe src="${esc(videoUrl.href)}" title="${esc(page.system_name)} video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-      video.hidden = false;
-    } else if (page.thumbnail_path || page.poster_path) {
-      const src = page.thumbnail_path || page.poster_path;
-      poster.innerHTML = `<a href="/${encodeURIComponentPath(page.poster_path || src)}" target="_blank" rel="noopener"><img src="/${encodeURIComponentPath(src)}" alt="${esc(page.system_name)} poster"></a>`;
-      poster.hidden = false;
-    }
-
-    renderCreators();
-    renderTypeFilters();
-    void initSystemAlphas(page.system_name, selectedCommander, {
-      onTypes: types => {
-        alphaTypes = types;
-        renderTypeFilters();
-      },
-      isTypeSelected: type => selectedTypes === null || selectedTypes.has(type),
-    }).then(renderAlpha => { renderAlphaRaces = renderAlpha; });
-  } catch (_error) {
-    showError('Could not load system data.');
+  if (page.video_url) {
+    const videoUrl = new URL(page.video_url);
+    videoUrl.searchParams.set('autoplay', '1');
+    videoUrl.searchParams.set('mute', '1');
+    video.innerHTML = `<iframe src="${esc(videoUrl.href)}" title="${esc(page.name)} video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    video.hidden = false;
+  } else if (page.thumbnail_path || page.poster_path) {
+    const src = page.thumbnail_path || page.poster_path;
+    poster.innerHTML = `<a href="/${encodeURIComponentPath(page.poster_path || src)}" target="_blank" rel="noopener"><img src="/${encodeURIComponentPath(src)}" alt="${esc(page.name)} poster"></a>`;
+    poster.hidden = false;
   }
+
+  renderCreators();
+  systemsContainer.innerHTML = systems.map((system, index) => `
+      <section id="collection-system-${index}" class="collection-system">
+        <h2 class="cmdr-section-heading">${esc(system.name)}
+          <button class="copy-btn" data-copy="${esc(system.name)}" aria-label="Copy system name" title="Copy system name">&#x2398;</button>
+        </h2>
+        <h3>Published races</h3>
+        <div id="published-races-${index}" class="system-races-table published-races"></div>
+        <section id="alpha-section-${index}" class="system-alphas" hidden>
+          <h3>Alpha races</h3>
+          <p id="alpha-review-status-${index}" role="alert" hidden></p>
+          <div id="alpha-table-${index}" class="system-races-table"></div>
+        </section>
+      </section>`).join('');
+  systems.forEach((system, index) => {
+    system.table = document.getElementById(`published-races-${index}`);
+    system.alphaSection = document.getElementById(`alpha-section-${index}`);
+    system.alphaTable = document.getElementById(`alpha-table-${index}`);
+    system.reviewStatus = document.getElementById(`alpha-review-status-${index}`);
+  });
+  document.getElementById('collection-jump-links').innerHTML = systems.length > 1
+    ? systems.map((system, index) => `<a href="#collection-system-${index}">${esc(system.name)}</a>`).join(' · ')
+    : '';
+  renderTypeFilters();
+  void initCollectionAlphas(systems, selectedCommander, {
+    onTypes: types => {
+      alphaTypes = types;
+      renderTypeFilters();
+    },
+    isTypeSelected: type => selectedTypes === null || selectedTypes.has(type),
+  }).then(renderAlpha => { renderAlphaRaces = renderAlpha; }).catch(error => {
+    console.error('Failed to initialise Alpha races:', error);
+    showError('Could not initialise Alpha races.', false);
+  });
 }
 
 async function loadDaynight() {
   try {
     const response = await fetch('/api/daynight-bulk');
-    if (response.ok) daynightBulk = await response.json();
-  } catch (_error) {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    daynightBulk = await response.json();
+  } catch (error) {
+    console.warn('Could not load bulk daylight data:', error);
     daynightBulk = null;
   }
 }
@@ -169,8 +201,8 @@ function handleTableSort(event) {
   render();
 }
 
-function getVisibleRaces() {
-  let visible = races.filter(race => !hasInactiveTag(race.tags));
+function getVisibleRaces(source) {
+  let visible = source.filter(race => !hasInactiveTag(race.tags));
   if (selectedTypes !== null) {
     visible = visible.filter(race => selectedTypes.has(race.type));
   }
@@ -214,9 +246,16 @@ function getVisibleRaces() {
 }
 
 function render() {
-  const visible = getVisibleRaces();
-  raceCount.textContent = `Displaying ${visible.length} race${visible.length !== 1 ? 's' : ''}`;
+  let count = 0;
+  for (const system of systems) {
+    const visible = getVisibleRaces(system.races);
+    count += visible.length;
+    renderPublishedTable(system.table, visible);
+  }
+  raceCount.textContent = `Displaying ${count} published race${count !== 1 ? 's' : ''}`;
+}
 
+function renderPublishedTable(tableContainer, visible) {
   if (!visible.length) {
     tableContainer.innerHTML = '<p class="empty-state">No time trials match the current filters.</p>';
     return;
@@ -284,21 +323,22 @@ function formatDate(value) {
   return date.toISOString().slice(0, 10);
 }
 
-async function copySystemName() {
-  const button = document.getElementById('copy-system-name');
+async function copySystemName(button) {
   try {
     await navigator.clipboard.writeText(button.dataset.copy);
     button.classList.add('copied');
     setTimeout(() => button.classList.remove('copied'), 2000);
-  } catch (_error) {
-    button.blur();
+  } catch (error) {
+    console.error('Failed to copy system name:', error);
+    showError('Could not copy the system name.', false);
   }
 }
 
-function showError(message) {
-  breadcrumb.textContent = 'System';
-  title.textContent = 'System not found';
-  tableContainer.innerHTML = `<p class="empty-state">${esc(message)}</p>`;
+function showError(message, fatal = true) {
+  const status = document.getElementById('collection-status');
+  status.textContent = message;
+  status.hidden = false;
+  if (fatal) systemsContainer.innerHTML = '';
 }
 
 init();

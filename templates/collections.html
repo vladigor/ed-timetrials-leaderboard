@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Race collections — Elite TT Leaderboards{% endblock %}
+
+{% block content %}
+<main class="page-wrapper">
+  <div class="breadcrumb">
+    <a href="/">All Time Trials</a>
+    <span class="sep">›</span>
+    <span>Race collections</span>
+  </div>
+
+  <h1 class="systems-title">Race collections</h1>
+  {% if is_dev %}<p class="system-creators"><a href="/collections/new">Create collection</a></p>{% endif %}
+
+  {% if collections %}
+  <div class="systems-grid">
+    {% for collection in collections %}
+    <a class="system-card" href="/collections/{{ collection.slug }}">
+      {% if collection.thumbnail_path or collection.poster_path %}
+      <img class="system-card-image" src="/{{ collection.thumbnail_path or collection.poster_path }}" alt="{{ collection.name }} poster" loading="lazy">
+      {% endif %}
+      <div class="system-card-body">
+        <h2>{{ collection.name }}</h2>
+        {% if collection.blurb %}
+        <p>{{ collection.blurb }}</p>
+        {% endif %}
+        <span class="muted">{{ collection.systems | length }} system{% if collection.systems | length != 1 %}s{% endif %} · {{ collection.race_count }} published race{% if collection.race_count != 1 %}s{% endif %}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty-state">No published race collections.</p>
+  {% endif %}
+</main>
+{% endblock %}

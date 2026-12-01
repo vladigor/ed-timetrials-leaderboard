@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{{ collection.name }} — Elite TT Leaderboards{% endblock %}
+
+{% block meta_description %}<meta name="description" content="{{ collection.blurb or 'A collection of Elite Dangerous time trials' }}">{% endblock %}
+
+{% block extra_head %}
+  <meta property="og:title" content="{{ collection.name }} — Elite TT Leaderboards">
+  <meta property="og:description" content="{{ collection.blurb or 'A collection of Elite Dangerous time trials' }}">
+  <meta property="og:type" content="website">
+{% endblock %}
+
+{% block content %}
+  <main class="page-wrapper system-page">
+    <div class="breadcrumb">
+      <a href="/collections">Race collections</a>
+      <span class="sep">›</span>
+      <span id="collection-breadcrumb">{{ collection.name }}</span>
+    </div>
+
+    <header class="system-header">
+      <div class="system-header-content">
+        <h1>
+          <span id="collection-title">{{ collection.name }}</span>
+        </h1>
+        <p id="collection-blurb" class="system-blurb"></p>
+        {% if is_dev %}
+        <a class="add-media-link" href="/collections/{{ collection.slug }}/edit">Edit collection</a>
+        {% endif %}
+      </div>
+      <div id="system-poster" class="system-poster" hidden></div>
+      <div id="system-video" class="system-video" hidden></div>
+    </header>
+
+    <section id="system-creators" class="system-creators" aria-label="Race creators" hidden></section>
+
+    <nav id="collection-jump-links" aria-label="Collection systems"></nav>
+    <section class="filter-bar" aria-label="Collection race filters">
+      <div class="filter-group">
+        <span class="filter-group-label">Race type</span>
+        <div id="system-type-filters" class="system-type-filters"></div>
+      </div>
+      <div class="filter-group">
+        <label class="filter-toggle">
+          <input type="checkbox" id="system-daylight-only">
+          Only daylight (published races)
+        </label>
+      </div>
+    </section>
+
+    <div class="status-bar">
+      <span id="system-race-count" style="font-weight: bold; color: var(--text)"></span>
+    </div>
+
+    <p id="collection-status" role="alert" hidden></p>
+    <div id="collection-systems">
+      <p class="loading-placeholder">Loading races…</p>
+    </div>
+
+  </main>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script nonce="{{ request.state.csp_nonce }}">
+    window.FEATURE_FLAGS = {
+      alpha_time_trials: {{ alpha_time_trials_enabled | tojson }},
+      alpha_time_trials_for: {{ alpha_time_trials_enabled_for | tojson }}
+    };
+  </script>
+  <script type="module" src="/static/js/collection.js?v={{ v }}"></script>
+{% endblock %}

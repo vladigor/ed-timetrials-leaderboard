@@ -34,23 +34,19 @@ async def get_race_meta(key: str) -> dict | None:
         await db.close()
 
 
-async def get_system_page(system_name: str, include_unpublished: bool = False) -> dict | None:
-    """Return system-page metadata, optionally including unpublished records."""
-    for name, metadata in editorial_metadata.load_metadata(editorial_metadata.SYSTEMS_PATH).items():
-        if system_name.casefold() in (name.casefold(), metadata.get("slug", "").casefold()):
-            if include_unpublished or metadata.get("published", False):
-                return {**metadata, "system_name": name}
-            return None
+async def get_collection(slug: str, include_unpublished: bool = False) -> dict | None:
+    """Return collection metadata by its stable URL slug."""
+    metadata = editorial_metadata.load_collections().get(slug)
+    if metadata and (include_unpublished or metadata.get("published", False)):
+        return {**metadata, "slug": slug}
     return None
 
 
-async def list_published_systems() -> list[dict]:
-    """Return published system pages, ranked by current race count."""
+async def list_published_collections() -> list[dict]:
+    """Return published collections, ranked by active published race count."""
     pages = [
-        {**metadata, "system_name": name}
-        for name, metadata in editorial_metadata.load_metadata(
-            editorial_metadata.SYSTEMS_PATH
-        ).items()
+        {**metadata, "slug": slug}
+        for slug, metadata in editorial_metadata.load_collections().items()
         if metadata.get("published", False)
     ]
     db = await get_db()
@@ -65,8 +61,10 @@ async def list_published_systems() -> list[dict]:
             rows = await cursor.fetchall()
         counts = {row["system"].casefold(): row["race_count"] for row in rows}
         for page in pages:
-            page["race_count"] = counts.get(page["system_name"].casefold(), 0)
-        return sorted(pages, key=lambda page: (-page["race_count"], page["system_name"].casefold()))
+            page["race_count"] = sum(
+                counts.get(name.strip().casefold(), 0) for name in page["systems"]
+            )
+        return sorted(pages, key=lambda page: (-page["race_count"], page["name"].casefold()))
     finally:
         await db.close()
 

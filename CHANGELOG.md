@@ -1,7 +1,7 @@
 # Change log
 
 ## 2026-11-29
-- Added systems page for popular racing systems
+- Added collections page for collections of races / series
 
 ## 2026-11-12
 - Added Alphas page (`/alphas`), to list the races currently in Alpha.

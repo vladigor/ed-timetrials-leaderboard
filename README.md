@@ -74,18 +74,46 @@ To deploy updates:
 git pull && sudo systemctl restart tt-leaderboard
 ```
 
-### System pages and location corrections
+### Race collections and location corrections
 
-In the dev environment, use `/system/<system-name>/add-metadata` to publish a
-system page and `/race/<race-key>/edit-metadata` to override its starting station
-or body. Blank override fields use the imported values. System page details are
-stored in `systems-metadata.json`, and race corrections in `race-location-overrides.json`;
+In the dev environment, use `/collections/new` to create a named collection,
+or `/collections/<slug>/edit` to edit it. Supply one or more exact in-game system
+names, one per line in display order. The URL short name is generated from the
+collection name if omitted and remains fixed when the display name changes.
+Each member system has separate published and Alpha race tables. A system can
+belong to multiple collections, and Alpha-only systems are supported. Membership
+is explicit, not proximity-based.
+
+Collections are listed at `/collections` and stored in `collections-metadata.json`,
+keyed by URL slug. Each entry has `name`, `systems` (an ordered array), `published`,
+`blurb`, `poster_path`, `thumbnail_path`, `video_url`, and `updated_at`.
+For example, a minimal published collection is:
+
+```json
+{
+  "my-race-tour": {
+    "name": "My Race Tour",
+    "systems": ["Sol", "Achenar"],
+    "published": true
+  }
+}
+```
+
+The other fields are optional when editing JSON manually. Existing image paths
+can be reused, and `video_url`, if supplied, should be a YouTube embed URL.
+The former system pages' descriptions and media were retained during conversion;
+the old `/system/...` and `/systems` page/API routes are no longer available.
+There are no database schema changes.
+
+Use `/race/<race-key>/edit-metadata` to override its starting station or body.
+Blank override fields use the imported values. Race corrections are in `race-location-overrides.json`;
 poster images and thumbnails are stored under `systems/`. Include the changed
 JSON and image files in the deployment so they are available after `git pull`.
-When Alpha time trials are enabled, system pages also show matching Alpha races
+When Alpha time trials are enabled, collections fetch the Alpha list once and show matching races
 for the selected profile. Their Tested checkboxes are shared with `/alphas` in
-the current browser. The race-type filter applies to both tables; the daylight
-filter applies only to published races.
+the current browser. The race-type filter applies across all systems and Alpha
+tables; the daylight filter applies only to published races. Both reset to
+defaults on page load: all race types enabled and daylight-only disabled.
 
 ## Environment variables (`.env`)
 

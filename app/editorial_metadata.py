@@ -1,12 +1,13 @@
-"""Version-controlled metadata for system pages and race location corrections."""
+"""Version-controlled race collections and race location corrections."""
 
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-SYSTEMS_PATH = ROOT / "systems-metadata.json"
+COLLECTIONS_PATH = ROOT / "collections-metadata.json"
 RACES_PATH = ROOT / "race-location-overrides.json"
 
 
@@ -19,6 +20,31 @@ def load_metadata(path: Path) -> dict:
     if not isinstance(data, dict) or not all(isinstance(value, dict) for value in data.values()):
         raise ValueError(f"Invalid metadata in {path}: expected an object of objects")
     return data
+
+
+def validate_collection(slug: str, entry: dict) -> None:
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or slug == "new":
+        raise ValueError(
+            "Collection slug must contain lowercase words or numbers separated by hyphens"
+        )
+    if not isinstance(entry.get("name"), str) or not entry["name"].strip():
+        raise ValueError("Collection name is required")
+    systems = entry.get("systems")
+    if (
+        not isinstance(systems, list)
+        or not systems
+        or any(not isinstance(name, str) or not name.strip() for name in systems)
+    ):
+        raise ValueError("At least one system name is required")
+    if len({name.strip().casefold() for name in systems}) != len(systems):
+        raise ValueError("Collection systems must be unique")
+
+
+def load_collections() -> dict:
+    collections = load_metadata(COLLECTIONS_PATH)
+    for slug, entry in collections.items():
+        validate_collection(slug, entry)
+    return collections
 
 
 def save_metadata(path: Path, data: dict) -> None:

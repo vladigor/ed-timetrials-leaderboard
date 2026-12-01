@@ -1,26 +1,40 @@
 {% extends "base.html" %}
 
-{% block title %}Edit System — {{ system_name }}{% endblock %}
+{% block title %}Edit Race Collection — {{ existing.name }}{% endblock %}
 
 {% block content %}
 <main class="page-wrapper add-media-page">
   <div class="breadcrumb">
     <a href="/">All Time Trials</a>
     <span class="sep">›</span>
-    <a href="/system/{{ system_name | urlencode }}">{{ system_name }}</a>
+    <a href="/collections">Race collections</a>
     <span class="sep">›</span>
     <span>Edit Metadata</span>
   </div>
 
-  <h1 class="page-title">Edit System Metadata</h1>
+  <h1 class="page-title">{{ 'Edit' if existing.slug else 'Create' }} Race Collection</h1>
 
   <form method="POST" enctype="multipart/form-data" class="media-form">
+    <div class="form-section">
+      <label for="collection-name">Collection name</label>
+      <input id="collection-name" name="name" class="form-input" value="{{ existing.name }}" required>
+    </div>
+    <div class="form-section">
+      <label for="collection-slug">URL short name</label>
+      <input id="collection-slug" name="url_slug" class="form-input" value="{{ existing.slug }}" pattern="[a-z0-9]+(-[a-z0-9]+)*" {% if existing.slug %}readonly{% endif %}>
+      <p class="form-help">Lowercase words separated by hyphens. Leave blank to generate from the name. Fixed after creation.</p>
+    </div>
+    <div class="form-section">
+      <label for="collection-systems">Systems (one per line, in display order)</label>
+      <textarea id="collection-systems" name="systems" class="form-input" rows="5" required>{{ existing.systems | join('\n') }}</textarea>
+      <p class="form-help">Use exact in-game system names. Systems with only Alpha races are allowed.</p>
+    </div>
     <div class="form-section">
       <h3 class="form-section-heading">Poster Image (optional)</h3>
       {% if existing.poster_path %}
       <div class="current-thumbnail">
         <p class="form-help">Current poster:</p>
-        <img src="/{{ existing.thumbnail_path or existing.poster_path }}" alt="Current system poster" style="max-height: 190px; border: 1px solid #444; border-radius: 4px; margin-bottom: 0.5rem;">
+        <img src="/{{ existing.thumbnail_path or existing.poster_path }}" alt="Current collection poster" style="max-height: 190px; border: 1px solid #444; border-radius: 4px; margin-bottom: 0.5rem;">
         <p class="form-help">Upload a new file to replace it</p>
       </div>
       {% endif %}
@@ -47,7 +61,7 @@
 
     <div class="form-actions">
       <button type="submit" class="btn-primary">Save Metadata</button>
-      <a href="/system/{{ system_name | urlencode }}" class="btn-secondary">Cancel</a>
+      <a href="/collections{% if existing.published and existing.slug %}/{{ existing.slug }}{% endif %}" class="btn-secondary">Cancel</a>
     </div>
   </form>
 </main>

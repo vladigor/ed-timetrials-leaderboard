@@ -2,45 +2,59 @@ import { esc } from './utils.js';
 import { typeBadge } from './opportunities.js';
 import { readPeerReviews, showReviewError, reviewCheckbox, handleReviewChange } from './alpha-reviews.js';
 
-export async function initSystemAlphas(systemName, selectedCommander, { onTypes, isTypeSelected }) {
+export async function initCollectionAlphas(systems, selectedCommander, { onTypes, isTypeSelected }) {
   const flags = globalThis.window?.FEATURE_FLAGS || {};
   const commander = selectedCommander.trim();
   const allowed = (flags.alpha_time_trials_for || []).some(name => name.toLowerCase() === commander.toLowerCase());
   if (!flags.alpha_time_trials && !allowed) return;
 
-  const section = document.getElementById('system-alphas');
-  const table = document.getElementById('system-alpha-table');
-  const status = document.getElementById('system-alpha-review-status');
-  section.hidden = false;
+  const showMessage = message => {
+    for (const system of systems) {
+      system.alphaSection.hidden = false;
+      system.alphaTable.innerHTML = `<p class="empty-state">${esc(message)}</p>`;
+    }
+  };
   if (!commander) {
-    table.innerHTML = '<p class="empty-state">Select a profile to see Alpha races.</p>';
+    showMessage('Select a profile to see Alpha races.');
     return;
   }
 
-  table.innerHTML = '<p class="loading-placeholder">Loading Alpha races…</p>';
-  let races;
+  showMessage('Loading Alpha races…');
+  let allRaces;
   try {
     const response = await fetch(`/api/alpha-time-trials?commander=${encodeURIComponent(commander)}`);
     if (!response.ok) throw new Error(`Alpha time trials request failed (${response.status})`);
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error('Invalid Alpha time-trial response');
-    races = data.filter(race => race.system.trim().toLowerCase() === systemName.trim().toLowerCase());
+    const names = new Set(systems.map(system => system.name.trim().toLowerCase()));
+    allRaces = data.filter(race => names.has(race.system.trim().toLowerCase()));
   } catch (error) {
     console.error('Failed to load Alpha time trials:', error);
-    table.innerHTML = '<p class="empty-state">Unable to load Alpha races. Please try again later.</p>';
+    showMessage('Unable to load Alpha races. Please try again later.');
     return;
   }
 
-  if (!races.length) {
-    table.innerHTML = '<p class="empty-state">No Alpha races start in this system.</p>';
-    return;
-  }
-  const types = [...new Set(races.map(race => race.type).filter(Boolean))].sort();
+  const types = [...new Set(allRaces.map(race => race.type).filter(Boolean))].sort();
   onTypes(types);
+  const renderers = systems.map(system => initAlphaTable(
+    system,
+    allRaces.filter(race => race.system.trim().toLowerCase() === system.name.trim().toLowerCase()),
+    isTypeSelected,
+  ));
+  return () => renderers.forEach(render => render());
+}
+
+function initAlphaTable(system, races, isTypeSelected) {
+  const table = system.alphaTable;
+  const status = system.reviewStatus;
   let sortBy = 'body';
   let sortDir = 'asc';
 
   function render() {
+    if (!races.length) {
+      table.innerHTML = '<p class="empty-state">No Alpha races start in this system.</p>';
+      return;
+    }
     let reviewed = new Set();
     try {
       reviewed = readPeerReviews();

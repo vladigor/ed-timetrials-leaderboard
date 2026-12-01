@@ -2,23 +2,23 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('system video replaces the poster and requests muted autoplay', async (t) => {
+test('collection video replaces the poster and requests muted autoplay', async (t) => {
   const globals = ['document', 'location', 'localStorage'];
   const originals = globals.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
   t.after(() => globals.forEach((name, index) => {
     if (originals[index]) Object.defineProperty(globalThis, name, originals[index]);
     else delete globalThis[name];
   }));
-  globalThis.location = { pathname: '/system/Sol', origin: 'http://localhost' };
+  globalThis.location = { pathname: '/collections/sol', origin: 'http://localhost' };
   globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 
   let pageData;
   t.mock.method(globalThis, 'fetch', async url => new Response(JSON.stringify(
-    String(url).includes('/api/daynight-bulk') ? {} : { system: pageData, races: [] }
+    String(url).includes('/api/daynight-bulk') ? {} : { collection: pageData, systems: [] }
   )));
 
   async function loadPage(id, media) {
-    pageData = { system_name: 'Sol', blurb: '', ...media };
+    pageData = { name: 'Sol', blurb: '', ...media };
     const elements = new Map();
     globalThis.document = {
       getElementById(name) {
@@ -29,12 +29,12 @@ test('system video replaces the poster and requests muted autoplay', async (t) =
         return elements.get(name);
       },
     };
-    await import(`../static/js/system.js?media-test=${id}`);
+    await import(`../static/js/collection.js?media-test=${id}`);
     await new Promise(resolve => setImmediate(resolve));
     return elements;
   }
 
-  const template = await readFile(new URL('../templates/system.html', import.meta.url), 'utf8');
+  const template = await readFile(new URL('../templates/collection.html', import.meta.url), 'utf8');
   const header = template.match(/<header class="system-header">[\s\S]*?<\/header>/)[0];
   assert.match(header, /id="system-poster"/);
   assert.match(header, /id="system-video"/);

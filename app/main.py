@@ -39,6 +39,7 @@ from .config import (
 )
 from .database import init_db
 from .queries import (
+    get_collection,
     get_commander_stats,
     get_creator_races,
     get_race,
@@ -46,12 +47,11 @@ from .queries import (
     get_rivals,
     get_stats,
     get_stats_with_limit,
-    get_system_page,
     list_commanders,
     list_creators,
     list_map_races,
     list_new_races,
-    list_published_systems,
+    list_published_collections,
     list_race_suggestions,
     list_races,
     list_system_races,
@@ -108,9 +108,8 @@ def add_powerplay_info(race: dict, commander: str | None) -> None:
                 race["powerplay"] = power
 
 
-def system_slug(system_name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", system_name.casefold()).strip("-")
-    return slug or "system"
+def collection_slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-")
 
 
 def youtube_embed_url(raw_url: str) -> str:
@@ -273,20 +272,23 @@ async def race_page(request: Request, key: str):
     )
 
 
-@app.get("/system/{name}", response_class=HTMLResponse)
-async def system_page(request: Request, name: str):
-    system_name = name.strip()
-    page = await get_system_page(system_name)
+@app.get("/collections/new", response_class=HTMLResponse)
+async def new_collection_page(request: Request):
+    return await edit_collection_page(request)
+
+
+@app.get("/collections/{slug}", response_class=HTMLResponse)
+async def collection_page(request: Request, slug: str):
+    page = await get_collection(slug)
     if page is None:
-        raise HTTPException(status_code=404, detail="System page not found")
+        raise HTTPException(status_code=404, detail="Collection not found")
     return templates.TemplateResponse(
-        "system.html",
+        "collection.html",
         {
             "request": request,
             "v": STATIC_VER,
             "is_dev": ENV == "dev",
-            "system_name": page["system_name"],
-            "system_description": page["blurb"],
+            "collection": page,
             "alpha_time_trials_enabled": ALPHA_TIME_TRIALS_ENABLED,
             "alpha_time_trials_enabled_for": sorted(ALPHA_TIME_TRIALS_ENABLED_FOR),
         },
@@ -390,12 +392,12 @@ async def map_page(request: Request):
     return templates.TemplateResponse("map.html", {"request": request, "v": STATIC_VER})
 
 
-@app.get("/systems", response_class=HTMLResponse)
-async def systems_page(request: Request):
-    systems = await list_published_systems()
+@app.get("/collections", response_class=HTMLResponse)
+async def collections_page(request: Request):
+    collections = await list_published_collections()
     return templates.TemplateResponse(
-        "systems.html",
-        {"request": request, "v": STATIC_VER, "systems": systems},
+        "collections.html",
+        {"request": request, "v": STATIC_VER, "collections": collections, "is_dev": ENV == "dev"},
     )
 
 
@@ -580,22 +582,19 @@ async def edit_race_metadata_submit(
     return RedirectResponse(url=f"/race/{safe_key}", status_code=303)
 
 
-@app.get("/system/{name}/add-metadata", response_class=HTMLResponse)
-async def add_system_metadata_page(request: Request, name: str):
+@app.get("/collections/{slug}/edit", response_class=HTMLResponse)
+async def edit_collection_page(request: Request, slug: str = ""):
     if ENV != "dev":
-        raise HTTPException(
-            status_code=403, detail="System metadata editor only available in dev mode"
-        )
+        raise HTTPException(status_code=403, detail="Collection editor only available in dev mode")
 
-    races = await list_system_races(name)
-    if not races:
-        raise HTTPException(status_code=404, detail="No races start in this system")
-
-    page = await get_system_page(name, include_unpublished=True)
-    if page is None:
+    page = await get_collection(slug, include_unpublished=True) if slug else None
+    if slug and page is None:
+        raise HTTPException(status_code=404, detail="Collection not found")
+    if not page:
         page = {
-            "system_name": races[0]["system"],
-            "slug": system_slug(races[0]["system"]),
+            "name": "",
+            "slug": "",
+            "systems": [],
             "published": True,
             "blurb": "",
             "poster_path": "",
@@ -604,50 +603,54 @@ async def add_system_metadata_page(request: Request, name: str):
         }
 
     return templates.TemplateResponse(
-        "add-system-metadata.html",
+        "edit-collection.html",
         {
             "request": request,
             "v": STATIC_VER,
-            "system_name": page["system_name"],
             "existing": page,
         },
     )
 
 
-@app.post("/system/{name}/add-metadata")
-async def add_system_metadata_submit(
-    name: str,
+@app.post("/collections/new")
+@app.post("/collections/{slug}/edit")
+async def edit_collection_submit(
+    slug: str = "",
     poster_image: Annotated[UploadFile | None, File()] = None,
+    name: Annotated[str, Form()] = "",
+    url_slug: Annotated[str, Form()] = "",
+    systems: Annotated[str, Form()] = "",
     blurb: Annotated[str, Form()] = "",
     video_url: Annotated[str, Form()] = "",
     published: Annotated[str, Form()] = "0",
 ):
     if ENV != "dev":
-        raise HTTPException(
-            status_code=403, detail="System metadata editor only available in dev mode"
-        )
+        raise HTTPException(status_code=403, detail="Collection editor only available in dev mode")
 
-    races = await list_system_races(name)
-    if not races:
-        raise HTTPException(status_code=404, detail="No races start in this system")
-
-    canonical_name = races[0]["system"]
-    slug = system_slug(canonical_name)
+    collections = editorial_metadata.load_collections()
+    if slug and slug not in collections:
+        raise HTTPException(status_code=404, detail="Collection not found")
+    if not slug:
+        slug = url_slug.strip() or collection_slug(name)
+        if slug in collections:
+            raise HTTPException(status_code=409, detail="Collection slug already exists")
+    entry = {
+        **collections.get(slug, {}),
+        "name": name.strip(),
+        "systems": [line.strip() for line in systems.splitlines() if line.strip()],
+    }
+    try:
+        editorial_metadata.validate_collection(slug, entry)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     embed_url = youtube_embed_url(video_url)
-    systems = editorial_metadata.load_metadata(editorial_metadata.SYSTEMS_PATH)
-    if any(
-        existing_name.casefold() != canonical_name.casefold()
-        and entry.get("slug", "").casefold() == slug.casefold()
-        for existing_name, entry in systems.items()
-    ):
-        raise HTTPException(status_code=409, detail="System page slug already exists")
     poster_path = ""
     thumbnail_path = ""
 
-    page = await get_system_page(canonical_name, include_unpublished=True)
+    page = collections.get(slug)
     if page:
-        poster_path = page["poster_path"]
-        thumbnail_path = page["thumbnail_path"]
+        poster_path = page.get("poster_path", "")
+        thumbnail_path = page.get("thumbnail_path", "")
 
     if poster_image and poster_image.filename:
         from .media_utils import generate_thumbnail, save_uploaded_image
@@ -662,15 +665,11 @@ async def add_system_metadata_submit(
             poster_path = f"system-assets/{slug}/{saved_path.name}"
             thumbnail_path = f"system-assets/{slug}/thumbnails/{saved_path.name}"
         except Exception as exc:
-            log.error("Failed to process system poster: %s", exc)
+            log.error("Failed to process collection poster: %s", exc)
             raise HTTPException(status_code=500, detail=f"Failed to process image: {exc}") from exc
 
-    existing_name = next(
-        (name for name in systems if name.casefold() == canonical_name.casefold()), canonical_name
-    )
-    systems[existing_name] = {
-        **systems.get(existing_name, {}),
-        "slug": slug,
+    collections[slug] = {
+        **entry,
         "published": published == "1",
         "blurb": blurb.strip(),
         "poster_path": poster_path,
@@ -678,12 +677,10 @@ async def add_system_metadata_submit(
         "video_url": embed_url,
         "updated_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
-    editorial_metadata.save_metadata(editorial_metadata.SYSTEMS_PATH, systems)
+    editorial_metadata.save_metadata(editorial_metadata.COLLECTIONS_PATH, collections)
 
-    suffix = "" if published == "1" else "/add-metadata"
-    return RedirectResponse(
-        url=f"/system/{quote(canonical_name, safe='')}{suffix}", status_code=303
-    )
+    suffix = "" if published == "1" else "/edit"
+    return RedirectResponse(url=f"/collections/{slug}{suffix}", status_code=303)
 
 
 @app.get("/race/{key}/add-media", response_class=HTMLResponse)
@@ -828,18 +825,24 @@ async def api_races(
     return races
 
 
-@app.get("/api/system/{name}")
-async def api_system(name: str, commander_pos: str | None = Query(None)):
-    page = await get_system_page(name)
+@app.get("/api/collections/{slug}")
+async def api_collection(slug: str, commander_pos: str | None = Query(None)):
+    page = await get_collection(slug)
     if page is None:
-        raise HTTPException(status_code=404, detail="System page not found")
-    races = await list_system_races(page["system_name"], commander_pos=commander_pos)
-    return {"system": page, "races": races}
+        raise HTTPException(status_code=404, detail="Collection not found")
+    systems = [
+        {
+            "name": name.strip(),
+            "races": await list_system_races(name.strip(), commander_pos=commander_pos),
+        }
+        for name in page["systems"]
+    ]
+    return {"collection": page, "systems": systems}
 
 
-@app.get("/api/systems")
-async def api_systems():
-    return await list_published_systems()
+@app.get("/api/collections")
+async def api_collections():
+    return await list_published_collections()
 
 
 @app.get("/api/rivals")
