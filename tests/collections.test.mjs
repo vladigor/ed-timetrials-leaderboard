@@ -88,7 +88,28 @@ test('one Alpha fetch groups by start system, sorts independently and shares Tes
   assert.match(table.innerHTML, / checked/);
   assert.doesNotMatch(table.innerHTML, /Second/);
   assert.match(groups[1].alphaTable.innerHTML, /No Alpha races match/);
-  assert.match(groups[2].alphaTable.innerHTML, /No Alpha races start/);
+  assert.equal(groups[1].alphaSection.hidden, false);
+  assert.equal(groups[2].alphaSection.hidden, true);
+  assert.equal(groups[2].alphaTable.innerHTML, '');
+});
+
+test('an empty Alpha response hides every Alpha section after loading and filtering', async t => {
+  setup(t);
+  const groups = [group('Sol'), group('Achenar')];
+  let resolveResponse;
+  t.mock.method(globalThis, 'fetch', () => new Promise(resolve => { resolveResponse = resolve; }));
+  const loading = initCollectionAlphas(groups, 'Pilot', filters);
+  groups.forEach(system => {
+    assert.equal(system.alphaSection.hidden, false);
+    assert.match(system.alphaTable.innerHTML, /Loading Alpha races/);
+  });
+  resolveResponse(Response.json([]));
+  const render = await loading;
+  render();
+  groups.forEach(system => {
+    assert.equal(system.alphaSection.hidden, true);
+    assert.equal(system.alphaTable.innerHTML, '');
+  });
 });
 
 test('disabled access and missing profile never fetch', async t => {
@@ -109,7 +130,10 @@ test('Alpha service failure is shown under every system', async t => {
   t.mock.method(console, 'error', () => {});
   t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 503 }));
   await initCollectionAlphas(groups, 'Pilot', filters);
-  groups.forEach(system => assert.match(system.alphaTable.innerHTML, /Unable to load Alpha races/));
+  groups.forEach(system => {
+    assert.equal(system.alphaSection.hidden, false);
+    assert.match(system.alphaTable.innerHTML, /Unable to load Alpha races/);
+  });
 });
 
 test('multi-system published tables and delayed Alphas share filters without persisting selections', async t => {

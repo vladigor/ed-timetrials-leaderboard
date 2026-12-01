@@ -47,5 +47,17 @@
     "thumbnail_path": "system-assets/achenar-imperial-throne/thumbnails/Imperial_Throne.png",
     "video_url": "",
     "updated_at": "2026-12-01T15:12:37Z"
+  },
+  "hyades-sector-zu-y-d68": {
+    "name": "Hyades Sector ZU-Y d68",
+    "systems": [
+      "Hyades Sector ZU-Y d68"
+    ],
+    "published": true,
+    "blurb": "Probably the galaxy's oldest purpose built racing hub, Hyades Sector ZU-Y d68 was colonised in early 3311 out of nearby Fullerene C60 system (home to the Buckyball Racing Club) with the express purpose of being a new centre for time trial racing. Patrolled by the ever vigilant Race Marshalls, this system features popular racing destinations such as Camp Bucky, The Devil's Tower and Drakhyr Point (finish line of the infamous Drakhyr Rally), as well as other notable venues including Slamm'n Sammy's bar and The Happy Bottom Riding Club (each with their own back story and supplemental station facts).",
+    "poster_path": "",
+    "thumbnail_path": "",
+    "video_url": "https://www.youtube-nocookie.com/embed/yzKaRKXVhQw",
+    "updated_at": "2026-12-01T16:06:53Z"
   }
 }

@@ -68,6 +68,20 @@ systemctl daemon-reload
 systemctl enable --now tt-leaderboard
 ```
 
+Run the service as a non-root account with write access to this checkout and its
+runtime data. The supplied unit uses `User=elite` and `Group=elite`; on a dev
+checkout, use its owner's account instead. Check the installed unit with
+`systemctl show tt-leaderboard -p User -p Group` (blank values for this system
+service mean root), and set these values using `sudo systemctl edit tt-leaderboard`.
+Reload systemd and restart the appropriate environment after changing them.
+
+Metadata saves atomically replace the JSON file with a temporary file created by
+the service account. If the service runs as root, saved files become root-owned;
+changing file permissions alone will not prevent this. After switching accounts,
+correct any existing root-owned metadata files with `chown` to the chosen account.
+The account also needs write access to the repository directory, SQLite database
+and image upload directories.
+
 To deploy updates:
 
 ```bash

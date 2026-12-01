@@ -51,8 +51,9 @@ function initAlphaTable(system, races, isTypeSelected) {
   let sortDir = 'asc';
 
   function render() {
+    system.alphaSection.hidden = races.length === 0;
     if (!races.length) {
-      table.innerHTML = '<p class="empty-state">No Alpha races start in this system.</p>';
+      table.innerHTML = '';
       return;
     }
     let reviewed = new Set();
