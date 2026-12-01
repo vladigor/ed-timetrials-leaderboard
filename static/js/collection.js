@@ -1,6 +1,10 @@
 import { esc, ordinal, relativeTime, computeDaynightInfo } from './utils.js';
 import { typeBadge, renderTypeTags } from './opportunities.js';
-import { initCollectionAlphas } from './collection-alphas.js';
+
+// Module imports do not inherit their parent's cache-busting query.
+const alphaModuleUrl = new URL('./collection-alphas.js', import.meta.url);
+alphaModuleUrl.search = new URL(import.meta.url).search;
+const { initCollectionAlphas } = await import(alphaModuleUrl);
 
 const slug = decodeURIComponent(location.pathname.split('/collections/')[1] || '').split('/')[0];
 const STORAGE_PREFIX = 'tt_system_';
