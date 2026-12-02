@@ -1,7 +1,7 @@
 # Change log
 
 ## 2026-11-29
-- Added collections page for collections of races / series
+- Added `/hubs` page for racing hubs.
 
 ## 2026-11-12
 - Added Alphas page (`/alphas`), to list the races currently in Alpha.

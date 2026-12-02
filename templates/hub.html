@@ -1,31 +1,31 @@
 {% extends "base.html" %}
 
-{% block title %}{{ collection.name }} — Elite TT Leaderboards{% endblock %}
+{% block title %}{{ hub.name }} — Elite TT Leaderboards{% endblock %}
 
-{% block meta_description %}<meta name="description" content="{{ collection.blurb or 'A collection of Elite Dangerous time trials' }}">{% endblock %}
+{% block meta_description %}<meta name="description" content="{{ hub.blurb or 'An Elite Dangerous racing hub' }}">{% endblock %}
 
 {% block extra_head %}
-  <meta property="og:title" content="{{ collection.name }} — Elite TT Leaderboards">
-  <meta property="og:description" content="{{ collection.blurb or 'A collection of Elite Dangerous time trials' }}">
+  <meta property="og:title" content="{{ hub.name }} — Elite TT Leaderboards">
+  <meta property="og:description" content="{{ hub.blurb or 'An Elite Dangerous racing hub' }}">
   <meta property="og:type" content="website">
 {% endblock %}
 
 {% block content %}
   <main class="page-wrapper system-page">
     <div class="breadcrumb">
-      <a href="/collections">Race collections</a>
+      <a href="/hubs">Racing Hubs</a>
       <span class="sep">›</span>
-      <span id="collection-breadcrumb">{{ collection.name }}</span>
+      <span id="hub-breadcrumb">{{ hub.name }}</span>
     </div>
 
     <header class="system-header">
       <div class="system-header-content">
         <h1>
-          <span id="collection-title">{{ collection.name }}</span>
+          <span id="hub-title">{{ hub.name }}</span>
         </h1>
-        <p id="collection-blurb" class="system-blurb"></p>
+        <p id="hub-blurb" class="system-blurb"></p>
         {% if is_dev %}
-        <a class="add-media-link" href="/collections/{{ collection.slug }}/edit">Edit collection</a>
+        <a class="add-media-link" href="/hub/{{ hub.slug }}/edit">Edit hub</a>
         {% endif %}
       </div>
       <div id="system-poster" class="system-poster" hidden></div>
@@ -34,8 +34,8 @@
 
     <section id="system-creators" class="system-creators" aria-label="Race creators" hidden></section>
 
-    <nav id="collection-jump-links" aria-label="Collection systems"></nav>
-    <section class="filter-bar" aria-label="Collection race filters">
+    <nav id="hub-jump-links" aria-label="Hub systems"></nav>
+    <section class="filter-bar" aria-label="Hub race filters">
       <div class="filter-group">
         <span class="filter-group-label">Race type</span>
         <div id="system-type-filters" class="system-type-filters"></div>
@@ -52,8 +52,8 @@
       <span id="system-race-count" style="font-weight: bold; color: var(--text)"></span>
     </div>
 
-    <p id="collection-status" role="alert" hidden></p>
-    <div id="collection-systems">
+    <p id="hub-status" role="alert" hidden></p>
+    <div id="hub-systems">
       <p class="loading-placeholder">Loading races…</p>
     </div>
 
@@ -67,5 +67,5 @@
       alpha_time_trials_for: {{ alpha_time_trials_enabled_for | tojson }}
     };
   </script>
-  <script type="module" src="/static/js/collection.js?v={{ v }}"></script>
+  <script type="module" src="/static/js/hub.js?v={{ v }}"></script>
 {% endblock %}

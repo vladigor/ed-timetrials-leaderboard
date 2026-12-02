@@ -1,4 +1,4 @@
-"""Version-controlled race collections and race location corrections."""
+"""Version-controlled racing hubs and race location corrections."""
 
 import json
 import os
@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-COLLECTIONS_PATH = ROOT / "collections-metadata.json"
+HUBS_PATH = ROOT / "hubs-metadata.json"
 RACES_PATH = ROOT / "race-location-overrides.json"
 
 
@@ -22,13 +22,11 @@ def load_metadata(path: Path) -> dict:
     return data
 
 
-def validate_collection(slug: str, entry: dict) -> None:
+def validate_hub(slug: str, entry: dict) -> None:
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or slug == "new":
-        raise ValueError(
-            "Collection slug must contain lowercase words or numbers separated by hyphens"
-        )
+        raise ValueError("Hub slug must contain lowercase words or numbers separated by hyphens")
     if not isinstance(entry.get("name"), str) or not entry["name"].strip():
-        raise ValueError("Collection name is required")
+        raise ValueError("Hub name is required")
     systems = entry.get("systems")
     if (
         not isinstance(systems, list)
@@ -37,14 +35,14 @@ def validate_collection(slug: str, entry: dict) -> None:
     ):
         raise ValueError("At least one system name is required")
     if len({name.strip().casefold() for name in systems}) != len(systems):
-        raise ValueError("Collection systems must be unique")
+        raise ValueError("Hub systems must be unique")
 
 
-def load_collections() -> dict:
-    collections = load_metadata(COLLECTIONS_PATH)
-    for slug, entry in collections.items():
-        validate_collection(slug, entry)
-    return collections
+def load_hubs() -> dict:
+    hubs = load_metadata(HUBS_PATH)
+    for slug, entry in hubs.items():
+        validate_hub(slug, entry)
+    return hubs
 
 
 def save_metadata(path: Path, data: dict) -> None:

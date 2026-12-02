@@ -88,20 +88,23 @@ To deploy updates:
 git pull && sudo systemctl restart tt-leaderboard
 ```
 
-### Race collections and location corrections
+### Racing Hubs and location corrections
 
-In the dev environment, use `/collections/new` to create a named collection,
-or `/collections/<slug>/edit` to edit it. Supply one or more exact in-game system
+In the dev environment, use `/hub/new` to create a named hub,
+or `/hub/<slug>/edit` to edit it. Supply one or more exact in-game system
 names, one per line in display order. The URL short name is generated from the
-collection name if omitted and remains fixed when the display name changes.
+hub name if omitted and remains fixed when the display name changes.
 Each member system has separate published and Alpha race tables. A system can
-belong to multiple collections, and Alpha-only systems are supported. Membership
+belong to multiple hubs, and Alpha-only systems are supported. Membership
 is explicit, not proximity-based.
 
-Collections are listed at `/collections` and stored in `collections-metadata.json`,
+Hubs are listed at `/hubs` and stored in `hubs-metadata.json`,
 keyed by URL slug. Each entry has `name`, `systems` (an ordered array), `published`,
 `blurb`, `poster_path`, `thumbnail_path`, `video_url`, and `updated_at`.
-For example, a minimal published collection is:
+The hub data endpoints are `/api/hubs` and `/api/hubs/<slug>`.
+When deploying from an older version, transfer any local changes from
+`collections-metadata.json` into `hubs-metadata.json` before starting the new version.
+For example, a minimal published hub is:
 
 ```json
 {
@@ -116,14 +119,15 @@ For example, a minimal published collection is:
 The other fields are optional when editing JSON manually. Existing image paths
 can be reused, and `video_url`, if supplied, should be a YouTube embed URL.
 The former system pages' descriptions and media were retained during conversion;
-the old `/system/...` and `/systems` page/API routes are no longer available.
+the old `/system/...`, `/systems` and `/collections` page routes are no longer available.
 There are no database schema changes.
 
 Use `/race/<race-key>/edit-metadata` to override its starting station or body.
 Blank override fields use the imported values. Race corrections are in `race-location-overrides.json`;
-poster images and thumbnails are stored under `systems/`. Include the changed
+poster images and thumbnails are stored under `hubs/` and served at
+`/system-assets/` to preserve existing image URLs. Include the changed
 JSON and image files in the deployment so they are available after `git pull`.
-When Alpha time trials are enabled, collections fetch the Alpha list once and show matching races
+When Alpha time trials are enabled, hubs fetch the Alpha list once and show matching races
 for the selected profile. Their Tested checkboxes are shared with `/alphas` in
 the current browser. The race-type filter applies across all systems and Alpha
 tables; the daylight filter applies only to published races. Both reset to

@@ -2,11 +2,11 @@ import { esc, ordinal, relativeTime, computeDaynightInfo } from './utils.js';
 import { typeBadge, renderTypeTags } from './opportunities.js';
 
 // Module imports do not inherit their parent's cache-busting query.
-const alphaModuleUrl = new URL('./collection-alphas.js', import.meta.url);
+const alphaModuleUrl = new URL('./hub-alphas.js', import.meta.url);
 alphaModuleUrl.search = new URL(import.meta.url).search;
-const { initCollectionAlphas } = await import(alphaModuleUrl);
+const { initHubAlphas } = await import(alphaModuleUrl);
 
-const slug = decodeURIComponent(location.pathname.split('/collections/')[1] || '').split('/')[0];
+const slug = decodeURIComponent(location.pathname.split('/hub/')[1] || '').split('/')[0];
 const STORAGE_PREFIX = 'tt_system_';
 
 let races = [];
@@ -21,19 +21,19 @@ let renderAlphaRaces = null;
 let daynightBulk = null;
 const selectedCommander = localStorage.getItem('tt_filter_cmdr') || '';
 
-const breadcrumb = document.getElementById('collection-breadcrumb');
-const title = document.getElementById('collection-title');
-const blurb = document.getElementById('collection-blurb');
+const breadcrumb = document.getElementById('hub-breadcrumb');
+const title = document.getElementById('hub-title');
+const blurb = document.getElementById('hub-blurb');
 const poster = document.getElementById('system-poster');
 const video = document.getElementById('system-video');
 const typeFilters = document.getElementById('system-type-filters');
 const daylightCheckbox = document.getElementById('system-daylight-only');
 const raceCount = document.getElementById('system-race-count');
-const systemsContainer = document.getElementById('collection-systems');
+const systemsContainer = document.getElementById('hub-systems');
 
 async function init() {
   if (!slug) {
-    showError('No collection in URL.');
+    showError('No hub in URL.');
     return;
   }
 
@@ -53,22 +53,22 @@ async function init() {
   });
 
   try {
-    await Promise.all([loadCollection(), loadDaynight()]);
+    await Promise.all([loadHub(), loadDaynight()]);
     applyDaylight();
     render();
   } catch (error) {
-    console.error('Failed to load collection:', error);
-    showError('Could not load collection data. Please try again later.');
+    console.error('Failed to load hub:', error);
+    showError('Could not load hub data. Please try again later.');
   }
 }
 
-async function loadCollection() {
-  const url = new URL(`/api/collections/${encodeURIComponent(slug)}`, location.origin);
+async function loadHub() {
+  const url = new URL(`/api/hubs/${encodeURIComponent(slug)}`, location.origin);
   if (selectedCommander) url.searchParams.set('commander_pos', selectedCommander);
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const data = await response.json();
-  const page = data.collection;
+  const page = data.hub;
   systems = data.systems;
   races = systems.flatMap(system => system.races);
 
@@ -91,7 +91,7 @@ async function loadCollection() {
 
   renderCreators();
   systemsContainer.innerHTML = systems.map((system, index) => `
-      <section id="collection-system-${index}" class="collection-system">
+      <section id="hub-system-${index}" class="hub-system">
         <h2 class="cmdr-section-heading">${esc(system.name)}
           <button class="copy-btn" data-copy="${esc(system.name)}" aria-label="Copy system name" title="Copy system name">
             <svg class="copy-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="12" height="12">
@@ -113,11 +113,11 @@ async function loadCollection() {
     system.alphaTable = document.getElementById(`alpha-table-${index}`);
     system.reviewStatus = document.getElementById(`alpha-review-status-${index}`);
   });
-  document.getElementById('collection-jump-links').innerHTML = systems.length > 1
-    ? systems.map((system, index) => `<a href="#collection-system-${index}">${esc(system.name)}</a>`).join(' · ')
+  document.getElementById('hub-jump-links').innerHTML = systems.length > 1
+    ? systems.map((system, index) => `<a href="#hub-system-${index}">${esc(system.name)}</a>`).join(' · ')
     : '';
   renderTypeFilters();
-  void initCollectionAlphas(systems, selectedCommander, {
+  void initHubAlphas(systems, selectedCommander, {
     onTypes: types => {
       alphaTypes = types;
       renderTypeFilters();
@@ -343,7 +343,7 @@ async function copySystemName(button) {
 }
 
 function showError(message, fatal = true) {
-  const status = document.getElementById('collection-status');
+  const status = document.getElementById('hub-status');
   status.textContent = message;
   status.hidden = false;
   if (fatal) systemsContainer.innerHTML = '';

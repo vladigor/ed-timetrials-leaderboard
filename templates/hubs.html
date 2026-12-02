@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Racing Hubs — Elite TT Leaderboards{% endblock %}
+
+{% block content %}
+<main class="page-wrapper">
+  <div class="breadcrumb">
+    <a href="/">All Time Trials</a>
+    <span class="sep">›</span>
+    <span>Racing Hubs</span>
+  </div>
+
+  <h1 class="systems-title">Racing Hubs</h1>
+  {% if is_dev %}<p class="system-creators"><a href="/hub/new">Create hub</a></p>{% endif %}
+
+  {% if hubs %}
+  <div class="systems-grid">
+    {% for hub in hubs %}
+    <a class="system-card" href="/hub/{{ hub.slug }}">
+      {% if hub.thumbnail_path or hub.poster_path %}
+      <img class="system-card-image" src="/{{ hub.thumbnail_path or hub.poster_path }}" alt="{{ hub.name }} poster" loading="lazy">
+      {% else %}
+      <img class="system-card-image" src="/static/elite_racers_logo_thumbnail.png?v={{ v }}" alt="" loading="lazy">
+      {% endif %}
+      <div class="system-card-body">
+        <h2>{{ hub.name }}</h2>
+        {% if hub.blurb %}
+        <p>{{ hub.blurb }}</p>
+        {% endif %}
+        <span class="muted">{{ hub.systems | length }} system{% if hub.systems | length != 1 %}s{% endif %} · {{ hub.race_count }} published race{% if hub.race_count != 1 %}s{% endif %}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty-state">No published racing hubs.</p>
+  {% endif %}
+</main>
+{% endblock %}

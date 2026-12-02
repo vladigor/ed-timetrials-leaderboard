@@ -39,9 +39,9 @@ from .config import (
 )
 from .database import init_db
 from .queries import (
-    get_collection,
     get_commander_stats,
     get_creator_races,
+    get_hub,
     get_race,
     get_race_meta,
     get_rivals,
@@ -51,7 +51,7 @@ from .queries import (
     list_creators,
     list_map_races,
     list_new_races,
-    list_published_collections,
+    list_published_hubs,
     list_race_suggestions,
     list_races,
     list_system_races,
@@ -71,6 +71,7 @@ log = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).parent.parent / "static"
 TEMPLATES_DIR = Path(__file__).parent.parent / "templates"
+HUB_ASSETS_DIR = Path(__file__).parent.parent / "hubs"
 STATIC_VER = datetime.now().strftime("%Y%m%d-%H%M%S")
 
 
@@ -108,7 +109,7 @@ def add_powerplay_info(race: dict, commander: str | None) -> None:
                 race["powerplay"] = power
 
 
-def collection_slug(name: str) -> str:
+def hub_slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-")
 
 
@@ -205,10 +206,10 @@ async def add_security_headers(request: Request, call_next):
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/maps", StaticFiles(directory=Path(__file__).parent.parent / "maps"), name="maps")
-(Path(__file__).parent.parent / "systems").mkdir(exist_ok=True)
+HUB_ASSETS_DIR.mkdir(exist_ok=True)
 app.mount(
     "/system-assets",
-    StaticFiles(directory=Path(__file__).parent.parent / "systems"),
+    StaticFiles(directory=HUB_ASSETS_DIR),
     name="system-assets",
 )
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -272,23 +273,23 @@ async def race_page(request: Request, key: str):
     )
 
 
-@app.get("/collections/new", response_class=HTMLResponse)
-async def new_collection_page(request: Request):
-    return await edit_collection_page(request)
+@app.get("/hub/new", response_class=HTMLResponse)
+async def new_hub_page(request: Request):
+    return await edit_hub_page(request)
 
 
-@app.get("/collections/{slug}", response_class=HTMLResponse)
-async def collection_page(request: Request, slug: str):
-    page = await get_collection(slug)
+@app.get("/hub/{slug}", response_class=HTMLResponse)
+async def hub_page(request: Request, slug: str):
+    page = await get_hub(slug)
     if page is None:
-        raise HTTPException(status_code=404, detail="Collection not found")
+        raise HTTPException(status_code=404, detail="Hub not found")
     return templates.TemplateResponse(
-        "collection.html",
+        "hub.html",
         {
             "request": request,
             "v": STATIC_VER,
             "is_dev": ENV == "dev",
-            "collection": page,
+            "hub": page,
             "alpha_time_trials_enabled": ALPHA_TIME_TRIALS_ENABLED,
             "alpha_time_trials_enabled_for": sorted(ALPHA_TIME_TRIALS_ENABLED_FOR),
         },
@@ -392,12 +393,12 @@ async def map_page(request: Request):
     return templates.TemplateResponse("map.html", {"request": request, "v": STATIC_VER})
 
 
-@app.get("/collections", response_class=HTMLResponse)
-async def collections_page(request: Request):
-    collections = await list_published_collections()
+@app.get("/hubs", response_class=HTMLResponse)
+async def hubs_page(request: Request):
+    hubs = await list_published_hubs()
     return templates.TemplateResponse(
-        "collections.html",
-        {"request": request, "v": STATIC_VER, "collections": collections, "is_dev": ENV == "dev"},
+        "hubs.html",
+        {"request": request, "v": STATIC_VER, "hubs": hubs, "is_dev": ENV == "dev"},
     )
 
 
@@ -582,14 +583,14 @@ async def edit_race_metadata_submit(
     return RedirectResponse(url=f"/race/{safe_key}", status_code=303)
 
 
-@app.get("/collections/{slug}/edit", response_class=HTMLResponse)
-async def edit_collection_page(request: Request, slug: str = ""):
+@app.get("/hub/{slug}/edit", response_class=HTMLResponse)
+async def edit_hub_page(request: Request, slug: str = ""):
     if ENV != "dev":
-        raise HTTPException(status_code=403, detail="Collection editor only available in dev mode")
+        raise HTTPException(status_code=403, detail="Hub editor only available in dev mode")
 
-    page = await get_collection(slug, include_unpublished=True) if slug else None
+    page = await get_hub(slug, include_unpublished=True) if slug else None
     if slug and page is None:
-        raise HTTPException(status_code=404, detail="Collection not found")
+        raise HTTPException(status_code=404, detail="Hub not found")
     if not page:
         page = {
             "name": "",
@@ -603,7 +604,7 @@ async def edit_collection_page(request: Request, slug: str = ""):
         }
 
     return templates.TemplateResponse(
-        "edit-collection.html",
+        "edit-hub.html",
         {
             "request": request,
             "v": STATIC_VER,
@@ -612,9 +613,9 @@ async def edit_collection_page(request: Request, slug: str = ""):
     )
 
 
-@app.post("/collections/new")
-@app.post("/collections/{slug}/edit")
-async def edit_collection_submit(
+@app.post("/hub/new")
+@app.post("/hub/{slug}/edit")
+async def edit_hub_submit(
     slug: str = "",
     poster_image: Annotated[UploadFile | None, File()] = None,
     name: Annotated[str, Form()] = "",
@@ -625,29 +626,29 @@ async def edit_collection_submit(
     published: Annotated[str, Form()] = "0",
 ):
     if ENV != "dev":
-        raise HTTPException(status_code=403, detail="Collection editor only available in dev mode")
+        raise HTTPException(status_code=403, detail="Hub editor only available in dev mode")
 
-    collections = editorial_metadata.load_collections()
-    if slug and slug not in collections:
-        raise HTTPException(status_code=404, detail="Collection not found")
+    hubs = editorial_metadata.load_hubs()
+    if slug and slug not in hubs:
+        raise HTTPException(status_code=404, detail="Hub not found")
     if not slug:
-        slug = url_slug.strip() or collection_slug(name)
-        if slug in collections:
-            raise HTTPException(status_code=409, detail="Collection slug already exists")
+        slug = url_slug.strip() or hub_slug(name)
+        if slug in hubs:
+            raise HTTPException(status_code=409, detail="Hub slug already exists")
     entry = {
-        **collections.get(slug, {}),
+        **hubs.get(slug, {}),
         "name": name.strip(),
         "systems": [line.strip() for line in systems.splitlines() if line.strip()],
     }
     try:
-        editorial_metadata.validate_collection(slug, entry)
+        editorial_metadata.validate_hub(slug, entry)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     embed_url = youtube_embed_url(video_url)
     poster_path = ""
     thumbnail_path = ""
 
-    page = collections.get(slug)
+    page = hubs.get(slug)
     if page:
         poster_path = page.get("poster_path", "")
         thumbnail_path = page.get("thumbnail_path", "")
@@ -655,9 +656,8 @@ async def edit_collection_submit(
     if poster_image and poster_image.filename:
         from .media_utils import generate_thumbnail, save_uploaded_image
 
-        systems_dir = Path(__file__).parent.parent / "systems"
-        systems_dir.mkdir(exist_ok=True)
-        slug_dir = systems_dir / slug
+        HUB_ASSETS_DIR.mkdir(exist_ok=True)
+        slug_dir = HUB_ASSETS_DIR / slug
         slug_dir.mkdir(exist_ok=True)
         try:
             saved_path = await save_uploaded_image(poster_image, slug_dir)
@@ -665,10 +665,10 @@ async def edit_collection_submit(
             poster_path = f"system-assets/{slug}/{saved_path.name}"
             thumbnail_path = f"system-assets/{slug}/thumbnails/{saved_path.name}"
         except Exception as exc:
-            log.error("Failed to process collection poster: %s", exc)
+            log.error("Failed to process hub poster: %s", exc)
             raise HTTPException(status_code=500, detail=f"Failed to process image: {exc}") from exc
 
-    collections[slug] = {
+    hubs[slug] = {
         **entry,
         "published": published == "1",
         "blurb": blurb.strip(),
@@ -677,10 +677,10 @@ async def edit_collection_submit(
         "video_url": embed_url,
         "updated_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
-    editorial_metadata.save_metadata(editorial_metadata.COLLECTIONS_PATH, collections)
+    editorial_metadata.save_metadata(editorial_metadata.HUBS_PATH, hubs)
 
     suffix = "" if published == "1" else "/edit"
-    return RedirectResponse(url=f"/collections/{slug}{suffix}", status_code=303)
+    return RedirectResponse(url=f"/hub/{slug}{suffix}", status_code=303)
 
 
 @app.get("/race/{key}/add-media", response_class=HTMLResponse)
@@ -825,11 +825,11 @@ async def api_races(
     return races
 
 
-@app.get("/api/collections/{slug}")
-async def api_collection(slug: str, commander_pos: str | None = Query(None)):
-    page = await get_collection(slug)
+@app.get("/api/hubs/{slug}")
+async def api_hub(slug: str, commander_pos: str | None = Query(None)):
+    page = await get_hub(slug)
     if page is None:
-        raise HTTPException(status_code=404, detail="Collection not found")
+        raise HTTPException(status_code=404, detail="Hub not found")
     systems = [
         {
             "name": name.strip(),
@@ -837,12 +837,12 @@ async def api_collection(slug: str, commander_pos: str | None = Query(None)):
         }
         for name in page["systems"]
     ]
-    return {"collection": page, "systems": systems}
+    return {"hub": page, "systems": systems}
 
 
-@app.get("/api/collections")
-async def api_collections():
-    return await list_published_collections()
+@app.get("/api/hubs")
+async def api_hubs():
+    return await list_published_hubs()
 
 
 @app.get("/api/rivals")

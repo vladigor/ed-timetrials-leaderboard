@@ -34,19 +34,19 @@ async def get_race_meta(key: str) -> dict | None:
         await db.close()
 
 
-async def get_collection(slug: str, include_unpublished: bool = False) -> dict | None:
-    """Return collection metadata by its stable URL slug."""
-    metadata = editorial_metadata.load_collections().get(slug)
+async def get_hub(slug: str, include_unpublished: bool = False) -> dict | None:
+    """Return hub metadata by its stable URL slug."""
+    metadata = editorial_metadata.load_hubs().get(slug)
     if metadata and (include_unpublished or metadata.get("published", False)):
         return {**metadata, "slug": slug}
     return None
 
 
-async def list_published_collections() -> list[dict]:
-    """Return published collections, ranked by active published race count."""
+async def list_published_hubs() -> list[dict]:
+    """Return published hubs, ranked by active published race count."""
     pages = [
         {**metadata, "slug": slug}
-        for slug, metadata in editorial_metadata.load_collections().items()
+        for slug, metadata in editorial_metadata.load_hubs().items()
         if metadata.get("published", False)
     ]
     db = await get_db()

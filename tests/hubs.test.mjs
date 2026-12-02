@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { initCollectionAlphas } from '../static/js/collection-alphas.js';
+import { initHubAlphas } from '../static/js/hub-alphas.js';
 import { readPeerReviews } from '../static/js/alpha-reviews.js';
 
 function element() {
@@ -33,7 +33,7 @@ function setup(t, flags = { alpha_time_trials: true }) {
     setItem: (key, value) => storage.set(key, value),
   };
   globalThis.window = { FEATURE_FLAGS: flags };
-  globalThis.location = { pathname: '/collections/test-tour', origin: 'http://localhost' };
+  globalThis.location = { pathname: '/hub/test-tour', origin: 'http://localhost' };
   const elements = new Map();
   globalThis.document = {
     getElementById(name) {
@@ -62,7 +62,7 @@ test('one Alpha fetch groups by start system, sorts independently and shares Tes
     { key: 'four', name: 'Fourth', system: 'Achenar', type: 'SHIP', body: 'A', station: 'Last' },
     { key: 'outside', name: 'Outside', system: 'Solitude', type: 'FIGHTER' },
   ]));
-  const render = await initCollectionAlphas(groups, 'Pilot', {
+  const render = await initHubAlphas(groups, 'Pilot', {
     onTypes: types => { availableTypes = types; },
     isTypeSelected: type => selectedTypes.has(type),
   });
@@ -98,7 +98,7 @@ test('an empty Alpha response hides every Alpha section after loading and filter
   const groups = [group('Sol'), group('Achenar')];
   let resolveResponse;
   t.mock.method(globalThis, 'fetch', () => new Promise(resolve => { resolveResponse = resolve; }));
-  const loading = initCollectionAlphas(groups, 'Pilot', filters);
+  const loading = initHubAlphas(groups, 'Pilot', filters);
   groups.forEach(system => {
     assert.equal(system.alphaSection.hidden, false);
     assert.match(system.alphaTable.innerHTML, /Loading Alpha races/);
@@ -116,10 +116,10 @@ test('disabled access and missing profile never fetch', async t => {
   setup(t, { alpha_time_trials_for: ['pilot'] });
   const groups = [group('Sol')];
   const fetchMock = t.mock.method(globalThis, 'fetch', () => { throw new Error('unexpected fetch'); });
-  await initCollectionAlphas(groups, 'Other', filters);
+  await initHubAlphas(groups, 'Other', filters);
   assert.equal(groups[0].alphaSection.hidden, true);
   window.FEATURE_FLAGS.alpha_time_trials = true;
-  await initCollectionAlphas(groups, '', filters);
+  await initHubAlphas(groups, '', filters);
   assert.match(groups[0].alphaTable.innerHTML, /Select a profile/);
   assert.equal(fetchMock.mock.callCount(), 0);
 });
@@ -129,7 +129,7 @@ test('Alpha service failure is shown under every system', async t => {
   const groups = [group('Sol'), group('Achenar')];
   t.mock.method(console, 'error', () => {});
   t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 503 }));
-  await initCollectionAlphas(groups, 'Pilot', filters);
+  await initHubAlphas(groups, 'Pilot', filters);
   groups.forEach(system => {
     assert.equal(system.alphaSection.hidden, false);
     assert.match(system.alphaTable.innerHTML, /Unable to load Alpha races/);
@@ -145,7 +145,7 @@ test('multi-system published tables and delayed Alphas share filters without per
   const fetchMock = t.mock.method(globalThis, 'fetch', async url => {
     if (String(url).includes('/api/alpha-time-trials')) return alphaResponse;
     return Response.json(String(url).includes('/api/daynight-bulk') ? {} : {
-      collection: { name: 'Tour <One>' },
+      hub: { name: 'Tour <One>' },
       systems: [
         { name: 'Sol', races: [{ key: 'a', name: 'Sol published', type: 'SHIP', creator: 'A', daylight_state: 'day' }] },
         { name: 'Achenar', races: [{ key: 'b', name: 'Achenar published', type: 'SHIP', creator: 'B', daylight_state: 'night' }] },
@@ -153,15 +153,15 @@ test('multi-system published tables and delayed Alphas share filters without per
       ],
     });
   });
-  await import('../static/js/collection.js?grouped-filters');
+  await import('../static/js/hub.js?grouped-filters');
   await settle();
   const sol = elements.get('published-races-0');
   const achenar = elements.get('published-races-1');
   assert.equal(elements.get('system-daylight-only').checked, false);
   assert.match(sol.innerHTML, /Sol published/);
   assert.match(achenar.innerHTML, /Achenar published/);
-  assert.match(elements.get('collection-jump-links').innerHTML, /#collection-system-1/);
-  assert.match(elements.get('collection-systems').innerHTML, /data-copy="Achenar"/);
+  assert.match(elements.get('hub-jump-links').innerHTML, /#hub-system-1/);
+  assert.match(elements.get('hub-systems').innerHTML, /data-copy="Achenar"/);
   assert.match(elements.get('system-creators').innerHTML, /\/creator\/A/);
   assert.match(elements.get('system-creators').innerHTML, /\/creator\/B/);
   const typeFilters = elements.get('system-type-filters');
@@ -189,18 +189,19 @@ test('multi-system published tables and delayed Alphas share filters without per
   assert.match(elements.get('alpha-table-0').innerHTML, /Sol alpha ship/);
   assert.match(elements.get('alpha-table-1').innerHTML, /Achenar alpha SRV/);
   assert.equal(fetchMock.mock.calls.filter(call => String(call.arguments[0]).includes('alpha-time-trials')).length, 1);
+  assert.ok(fetchMock.mock.calls.some(call => String(call.arguments[0]).includes('/api/hubs/test-tour')));
   assert.equal(storage.get('tt_system_types'), '[]');
 });
 
-test('a failed collection request stays visibly failed rather than rendering an empty success', async t => {
+test('a failed hub request stays visibly failed rather than rendering an empty success', async t => {
   const { elements } = setup(t);
   t.mock.method(console, 'error', () => {});
   t.mock.method(globalThis, 'fetch', async url => String(url).includes('daynight')
     ? Response.json({}) : new Response('', { status: 500 }));
-  await import('../static/js/collection.js?failed-request');
+  await import('../static/js/hub.js?failed-request');
   await settle();
-  assert.equal(elements.get('collection-status').hidden, false);
-  assert.match(elements.get('collection-status').textContent, /Could not load collection data/);
+  assert.equal(elements.get('hub-status').hidden, false);
+  assert.match(elements.get('hub-status').textContent, /Could not load hub data/);
   assert.equal(elements.get('system-race-count').textContent, '');
 });
 
@@ -211,13 +212,13 @@ test('valid bulk daylight overrides fallback but expired bulk data does not', as
       stale: { state: 'night', until: '2000-01-01T00:00:00Z' },
       live: { state: 'night', until: '9999-01-01T00:00:00Z' },
     } : {
-      collection: { name: 'Tour' }, systems: [{ name: 'Sol', races: [
+      hub: { name: 'Tour' }, systems: [{ name: 'Sol', races: [
         { key: 'stale', name: 'Fallback day', type: 'SHIP', daylight_state: 'day' },
         { key: 'live', name: 'Bulk night', type: 'SHIP', daylight_state: 'day' },
       ] }],
     },
   ));
-  await import('../static/js/collection.js?daylight-regression');
+  await import('../static/js/hub.js?daylight-regression');
   await settle();
   const table = elements.get('published-races-0');
   assert.match(table.innerHTML, /Fallback day<\/a> <span title="Daylight">/);

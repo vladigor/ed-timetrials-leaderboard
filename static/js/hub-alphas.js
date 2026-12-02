@@ -2,7 +2,7 @@ import { esc } from './utils.js';
 import { typeBadge } from './opportunities.js';
 import { readPeerReviews, showReviewError, reviewCheckbox, handleReviewChange } from './alpha-reviews.js';
 
-export async function initCollectionAlphas(systems, selectedCommander, { onTypes, isTypeSelected }) {
+export async function initHubAlphas(systems, selectedCommander, { onTypes, isTypeSelected }) {
   const flags = globalThis.window?.FEATURE_FLAGS || {};
   const commander = selectedCommander.trim();
   const allowed = (flags.alpha_time_trials_for || []).some(name => name.toLowerCase() === commander.toLowerCase());

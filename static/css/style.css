@@ -3511,16 +3511,16 @@ a.info-badge:hover { opacity: .8; }
   margin-top: 2rem;
 }
 
-.collection-system {
+.hub-system {
   margin: 2rem 0;
   scroll-margin-top: 1rem;
 }
 
-.collection-system h3 {
+.hub-system h3 {
   margin: 1rem 0 .75rem;
 }
 
-#collection-jump-links {
+#hub-jump-links {
   margin-bottom: 1rem;
 }
 
