@@ -19,6 +19,8 @@
     <a class="system-card" href="/collections/{{ collection.slug }}">
       {% if collection.thumbnail_path or collection.poster_path %}
       <img class="system-card-image" src="/{{ collection.thumbnail_path or collection.poster_path }}" alt="{{ collection.name }} poster" loading="lazy">
+      {% else %}
+      <img class="system-card-image" src="/static/elite_racers_logo_thumbnail.png?v={{ v }}" alt="" loading="lazy">
       {% endif %}
       <div class="system-card-body">
         <h2>{{ collection.name }}</h2>

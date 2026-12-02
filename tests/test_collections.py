@@ -99,6 +99,25 @@ class CollectionTests(unittest.IsolatedAsyncioTestCase):
             [(p["slug"], p["race_count"]) for p in api.json()], [("test-tour", 2), ("another", 1)]
         )
 
+    async def test_index_uses_placeholder_only_without_collection_images(self):
+        for thumbnail, poster, expected in (
+            ("", "", "/static/elite_racers_logo_thumbnail.png?v="),
+            ("", "system-assets/sol/poster.png", "/system-assets/sol/poster.png"),
+            (
+                "system-assets/sol/thumb.png",
+                "system-assets/sol/poster.png",
+                "/system-assets/sol/thumb.png",
+            ),
+        ):
+            with self.subTest(thumbnail=thumbnail, poster=poster):
+                self.metadata["test-tour"].update(thumbnail_path=thumbnail, poster_path=poster)
+                self.save_metadata()
+                response = await self.client.get("/collections")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(f'src="{expected}', response.text)
+                if thumbnail or poster:
+                    self.assertNotIn("/static/elite_racers_logo_thumbnail.png", response.text)
+
     async def test_member_matching_ignores_case_and_surrounding_whitespace(self):
         self.metadata["test-tour"]["systems"] = [" aCHenar ", "sOl"]
         self.save_metadata()
