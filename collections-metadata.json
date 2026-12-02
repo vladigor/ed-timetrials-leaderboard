@@ -1,15 +1,15 @@
 {
   "wregoe-raceway": {
-    "name": "Wregoe Raceway Series",
+    "name": "Wregoe Get FK-T Raceway Complex",
     "systems": [
       "Wregoe FK-T b44-8"
     ],
     "published": true,
-    "blurb": "Welcome to Wregoe FK-T b44-8, home of the famous Wregoe Raceway and Casino.\r\n\r\nAfter earning his billions hauling and as a deadly combat pilot, our system architect Cmdr Foehammerr decided to turn his home system into a racing playground and is now frequented regularly by the galaxy's Elite Racers.\r\n\r\nBlah blah blah\r\n\r\nHere Wregoe!",
+    "blurb": "Welcome to Wregoe FK-T b44-8, home of the famous Wregoe Raceway and Casino.\r\n\r\nAfter earning his billions as a miner and deadly combat pilot, system architect CMDR Foehammerr decided to turn his quiet home system into a racing playground. The system is now a full-amenity resort for the galaxy's Elite Racers to get away from away from the bustle of the bubble and enjoy some high-adrenaline relaxation.\r\n\r\nThe Wregoe Raceway Series focuses largely on high speed Starship-class Races, with a broad variety of courses in this category.  However, Wregoe Raceway caters to all Racers with a small selection of SLF and SRV races.  Races are concentrated around the Raceway and Casino but more are scattered all over the system, providing stunning backdrops for your racing montages.\r\n\r\nHere Wregoe!",
     "poster_path": "system-assets/wregoe-fk-t-b44-8/Wregoe FK-T b44-8.png",
     "thumbnail_path": "system-assets/wregoe-fk-t-b44-8/thumbnails/Wregoe FK-T b44-8.png",
     "video_url": "",
-    "updated_at": "2026-11-29T16:25:17Z"
+    "updated_at": "2026-12-02T17:09:36Z"
   },
   "nrc-tucanae-sector": {
     "name": "NRC Tucanae Sector Races",
