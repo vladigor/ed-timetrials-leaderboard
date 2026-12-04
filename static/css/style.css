@@ -55,12 +55,16 @@ a:hover { text-decoration: underline; }
 }
 
 .site-header--xmas {
+  border-bottom: 0;
+  margin-bottom: 1rem;
   padding-bottom: 0;
 }
 
 .fairy-lights {
   height: 40px;
-  margin-top: .5rem;
+  margin-top: 1rem;
+  margin-left: 0.2rem;
+  margin-right: 1rem;
   background: url("/static/fairy-lights.svg") repeat-x center top;
   pointer-events: none;
 }
