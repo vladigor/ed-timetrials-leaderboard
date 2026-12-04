@@ -141,6 +141,7 @@ All configuration is read from `.env` at startup. Copy `.env` to the deployment 
 |---|---|---|
 | `ENV` | `prod` | Set to `dev` to enable development-only features (e.g. the add-media link). |
 | `OFFLINE` | `false` | Set to `1` to disable all outbound API calls and serve from the local SQLite cache only. |
+| `XMAS` | `false` | Set to `true` to decorate the header with festive fairy lights. |
 | `INARA_API_KEY` | — | Inara API key for fetching commander avatar/profile data. |
 | `INARA_APP_NAME` | `elitettleaderboard.vladigor.net` | App name reported to the Inara API. |
 | `INARA_APP_VERSION` | `1.0` | App version reported to the Inara API. |

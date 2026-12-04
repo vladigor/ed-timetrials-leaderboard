@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="40" viewBox="0 0 320 40">
+  <defs>
+    <radialGradient id="teal">
+      <stop stop-color="#b5fff6" stop-opacity=".95"/>
+      <stop offset=".18" stop-color="#33f9e3" stop-opacity=".8"/>
+      <stop offset=".5" stop-color="#00d9d3" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#00d9d3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="white">
+      <stop stop-color="#fffef0"/>
+      <stop offset=".2" stop-color="#fff8d8" stop-opacity=".9"/>
+      <stop offset=".55" stop-color="#fff1cd" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#fff1cd" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue">
+      <stop stop-color="#d0ffff"/>
+      <stop offset=".2" stop-color="#3edfff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#009eea" stop-opacity="0"/>
+    </radialGradient>
+    <g id="ornament" fill="none" stroke="#52f9ed" stroke-linejoin="round">
+      <circle r="11" fill="url(#teal)" stroke="none"/>
+      <path d="M0-7 6-4 7 2 3 7-4 6-7 1-5-5Z M0-7 3 7-7 1 6-4-4 6-5-5 7 2 0-7 M-5-5 6-4 3 7 M-7 1 7 2 M0-7-4 6" stroke-width=".8"/>
+      <circle r="7" stroke-width=".55" opacity=".8"/>
+    </g>
+  </defs>
+  <path d="M0 5 Q40 17 80 5 Q120 17 160 5 Q200 17 240 5 Q280 17 320 5" fill="none" stroke="#516668" stroke-width="1"/>
+  <path d="M0 6 Q40 18 80 6 Q120 18 160 6 Q200 18 240 6 Q280 18 320 6" fill="none" stroke="#121d22" stroke-width="1"/>
+  <g stroke="#829999" stroke-width=".8">
+    <path d="M20 11v4 M60 11v4 M100 11v4 M140 11v4 M180 11v4 M220 11v4 M260 11v4 M300 11v4"/>
+  </g>
+  <circle cx="20" cy="18" r="13" fill="url(#teal)"/>
+  <circle cx="60" cy="18" r="13" fill="url(#white)"/>
+  <use href="#ornament" x="100" y="22"/>
+  <circle cx="140" cy="18" r="11" fill="url(#blue)"/>
+  <circle cx="180" cy="18" r="13" fill="url(#teal)"/>
+  <circle cx="220" cy="18" r="13" fill="url(#white)"/>
+  <use href="#ornament" x="260" y="22"/>
+  <circle cx="300" cy="18" r="13" fill="url(#teal)"/>
+  <g fill="#eafff8">
+    <circle cx="20" cy="18" r="1.6"/>
+    <circle cx="60" cy="18" r="2"/>
+    <circle cx="140" cy="18" r="1.4"/>
+    <circle cx="180" cy="18" r="1.6"/>
+    <circle cx="220" cy="18" r="2"/>
+    <circle cx="300" cy="18" r="1.6"/>
+  </g>
+</svg>

@@ -34,7 +34,7 @@
   {% block extra_head %}{% endblock %}
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header{% if xmas %} site-header--xmas{% endif %}">
     <div class="page-wrapper">
       <div class="inner">
         <div class="site-logo">
@@ -63,6 +63,7 @@
         </details>
       </div>
     </div>
+    {% if xmas %}<div class="fairy-lights" aria-hidden="true"></div>{% endif %}
   </header>
 
   {% block content %}{% endblock %}

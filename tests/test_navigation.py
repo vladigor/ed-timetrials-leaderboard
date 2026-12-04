@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 import unittest
 from html.parser import HTMLParser
 from types import SimpleNamespace
@@ -41,6 +44,42 @@ class NavigationParser(HTMLParser):
 
 
 class NavigationTests(unittest.TestCase):
+    def test_xmas_flag_controls_shared_header(self):
+        script = """
+import asyncio
+import httpx
+from app.main import app
+
+async def check():
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        for path in ("/", "/about"):
+            response = await client.get(path)
+            assert response.status_code == 200
+            assert ('class="fairy-lights" aria-hidden="true"' in response.text) == EXPECTED
+            assert ("site-header--xmas" in response.text) == EXPECTED
+        if EXPECTED:
+            response = await client.get("/static/fairy-lights.svg")
+            assert response.status_code == 200
+            assert response.headers["content-type"].startswith("image/svg+xml")
+
+asyncio.run(check())
+"""
+        for value, enabled in ((None, False), ("false", False), ("true", True)):
+            with self.subTest(xmas=value):
+                env = os.environ.copy()
+                env.pop("XMAS", None)
+                if value is not None:
+                    env["XMAS"] = value
+                subprocess.run(
+                    [sys.executable, "-c", script.replace("EXPECTED", str(enabled))],
+                    env=env,
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+
     def test_more_menu_contains_sorted_footer_and_menu_only_links(self):
         for enabled in (False, True):
             with self.subTest(alpha_time_trials_available=enabled):

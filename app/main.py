@@ -36,6 +36,7 @@ from .config import (
     OFFLINE,
     POWERPLAY_ENABLED,
     POWERPLAY_ENABLED_FOR,
+    XMAS,
 )
 from .database import init_db
 from .queries import (
@@ -216,6 +217,7 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.globals["alpha_time_trials_available"] = ALPHA_TIME_TRIALS_ENABLED or bool(
     ALPHA_TIME_TRIALS_ENABLED_FOR
 )
+templates.env.globals["xmas"] = XMAS
 
 
 # ---------------------------------------------------------------------------
