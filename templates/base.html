@@ -33,7 +33,7 @@
   <link rel="manifest" href="/site.webmanifest">
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body{% if starry_bg %} class="starry-bg"{% endif %}>
   <header class="site-header{% if xmas %} site-header--xmas{% endif %}">
     <div class="page-wrapper">
       <div class="inner">

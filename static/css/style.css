@@ -33,6 +33,57 @@ body {
   min-height: 100vh;
 }
 
+body.starry-bg {
+  isolation: isolate;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #dceeff99 40%, transparent 100%),
+    radial-gradient(1px 1px at 37% 68%, #b4d7fa80 40%, transparent 100%),
+    radial-gradient(1px 1px at 61% 32%, #e6f4ff99 40%, transparent 100%),
+    radial-gradient(1px 1px at 83% 82%, #b4d7fa80 40%, transparent 100%);
+  background-size: 397px 353px;
+  background-attachment: fixed;
+}
+
+.starry-bg::before,
+.starry-bg::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: repeat;
+}
+
+.starry-bg::before {
+  background-image:
+    radial-gradient(ellipse 7px 1px at 17% 23%, #ccecff88, transparent),
+    radial-gradient(ellipse 1px 7px at 17% 23%, #e7f6ffcc, transparent),
+    radial-gradient(3px 3px at 17% 23%, #e7f6ffcc, transparent),
+    radial-gradient(2px 2px at 73% 71%, #d5ecffcc, transparent),
+    radial-gradient(2px 2px at 48% 46%, #d5ecff99, transparent);
+  background-size: 503px 431px;
+}
+
+.starry-bg::after {
+  background-image:
+    radial-gradient(ellipse 6px 1px at 76% 18%, #ccecff88, transparent),
+    radial-gradient(ellipse 1px 6px at 76% 18%, #e7f6ffcc, transparent),
+    radial-gradient(3px 3px at 76% 18%, #e7f6ffcc, transparent),
+    radial-gradient(2px 2px at 29% 78%, #d5ecffcc, transparent),
+    radial-gradient(2px 2px at 58% 53%, #d5ecff99, transparent);
+  background-size: 613px 487px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .starry-bg::before { animation: star-twinkle 5s ease-in-out infinite alternate; }
+  .starry-bg::after { animation: star-twinkle 7s ease-in-out -3s infinite alternate; }
+}
+
+@keyframes star-twinkle {
+  from { opacity: .3; }
+  to { opacity: 1; }
+}
+
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
@@ -593,6 +644,10 @@ a:hover { text-decoration: underline; }
   transition: background-color 2.4s ease;
 }
 
+.starry-bg .race-detail-header-wrapper {
+  background-color: var(--bg);
+}
+
 .race-detail-header-wrapper[data-daylight="day"],
 .race-detail-header-wrapper[data-daylight="dawn"],
 .race-detail-header-wrapper[data-daylight="dusk"],
@@ -1062,6 +1117,10 @@ a.info-badge:hover { opacity: .8; }
   width: 100%;
   border-collapse: collapse;
   font-size: .9rem;
+}
+
+.starry-bg .results-table {
+  background-color: var(--surface);
 }
 
 .alpha-races-table th:first-child,
@@ -1801,6 +1860,15 @@ a.info-badge:hover { opacity: .8; }
 .trophy-silver .trophy-count { color: var(--rank2); }
 .trophy-bronze { border-color: var(--rank3); background: rgba(205,127,50,.07); }
 .trophy-bronze .trophy-count { color: var(--rank3); }
+.starry-bg .trophy-gold {
+  background: linear-gradient(rgba(255,215,0,.07), rgba(255,215,0,.07)), var(--bg);
+}
+.starry-bg .trophy-silver {
+  background: linear-gradient(rgba(192,192,192,.07), rgba(192,192,192,.07)), var(--bg);
+}
+.starry-bg .trophy-bronze {
+  background: linear-gradient(rgba(205,127,50,.07), rgba(205,127,50,.07)), var(--bg);
+}
 
 /* ── Thievses ──────────────────────────────────────────────────────────── */
 .thievses-section {
@@ -2351,6 +2419,12 @@ a.info-badge:hover { opacity: .8; }
 }
 .about-section {
   margin-bottom: 2.5rem;
+}
+.starry-bg .about-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  padding: 1rem 1.25rem;
 }
 .about-section p {
   color: var(--text-muted);

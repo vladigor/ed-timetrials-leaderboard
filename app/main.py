@@ -36,6 +36,7 @@ from .config import (
     OFFLINE,
     POWERPLAY_ENABLED,
     POWERPLAY_ENABLED_FOR,
+    STARRY_BG,
     XMAS,
 )
 from .database import init_db
@@ -218,6 +219,7 @@ templates.env.globals["alpha_time_trials_available"] = ALPHA_TIME_TRIALS_ENABLED
     ALPHA_TIME_TRIALS_ENABLED_FOR
 )
 templates.env.globals["xmas"] = XMAS
+templates.env.globals["starry_bg"] = STARRY_BG
 
 
 # ---------------------------------------------------------------------------

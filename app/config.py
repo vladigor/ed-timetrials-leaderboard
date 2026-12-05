@@ -4,6 +4,7 @@ import os
 
 OFFLINE: bool = os.environ.get("OFFLINE", "").strip().lower() in ("1", "true", "yes")
 XMAS: bool = os.environ.get("XMAS", "").strip().lower() in ("1", "true", "yes")
+STARRY_BG: bool = os.environ.get("STARRY_BG", "").strip().lower() in ("1", "true", "yes")
 ENV: str = os.environ.get("ENV", "prod").strip().lower()
 
 # Inara API configuration

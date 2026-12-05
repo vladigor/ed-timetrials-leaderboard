@@ -1,8 +1,10 @@
 import os
+import re
 import subprocess
 import sys
 import unittest
 from html.parser import HTMLParser
+from pathlib import Path
 from types import SimpleNamespace
 
 from app.main import templates
@@ -44,7 +46,30 @@ class NavigationParser(HTMLParser):
 
 
 class NavigationTests(unittest.TestCase):
-    def test_xmas_flag_controls_shared_header(self):
+    def test_starry_background_has_opaque_content_surfaces(self):
+        css = (Path(__file__).resolve().parents[1] / "static/css/style.css").read_text(
+            encoding="utf-8"
+        )
+
+        def declarations(selector):
+            match = re.search(rf"(?m)^{re.escape(selector)}\s*\{{([^}}]*)\}}", css)
+            self.assertIsNotNone(match, f"Missing style for {selector}")
+            return match.group(1)
+
+        for selector in (".starry-bg .results-table", ".starry-bg .about-section"):
+            with self.subTest(selector=selector):
+                self.assertRegex(
+                    declarations(selector), r"background(?:-color)?:\s*var\(--surface\)"
+                )
+
+        for medal in ("gold", "silver", "bronze"):
+            with self.subTest(medal=medal):
+                original = declarations(f".trophy-{medal}")
+                tint = re.search(r"background:\s*(rgba\([^)]*\))", original).group(1)
+                starry = declarations(f".starry-bg .trophy-{medal}")
+                self.assertIn(f"linear-gradient({tint}, {tint}), var(--bg)", starry)
+
+    def test_fairy_lights_and_starry_background_are_independent(self):
         script = """
 import asyncio
 import httpx
@@ -57,23 +82,41 @@ async def check():
         for path in ("/", "/about"):
             response = await client.get(path)
             assert response.status_code == 200
-            assert ('class="fairy-lights" aria-hidden="true"' in response.text) == EXPECTED
-            assert ("site-header--xmas" in response.text) == EXPECTED
-        if EXPECTED:
+            assert ('class="fairy-lights" aria-hidden="true"' in response.text) == EXPECTED_XMAS
+            assert ("site-header--xmas" in response.text) == EXPECTED_XMAS
+            assert ('<body class="starry-bg">' in response.text) == EXPECTED_STARRY
+        if EXPECTED_XMAS:
             response = await client.get("/static/fairy-lights.svg")
             assert response.status_code == 200
             assert response.headers["content-type"].startswith("image/svg+xml")
 
 asyncio.run(check())
 """
-        for value, enabled in ((None, False), ("false", False), ("true", True)):
-            with self.subTest(xmas=value):
+        cases = (
+            (None, None, False, False),
+            ("false", "false", False, False),
+            ("true", "false", True, False),
+            ("false", "true", False, True),
+            ("true", "true", True, True),
+            ("1", " YES ", True, True),
+        )
+        for xmas, starry, xmas_enabled, starry_enabled in cases:
+            with self.subTest(xmas=xmas, starry_bg=starry):
                 env = os.environ.copy()
                 env.pop("XMAS", None)
-                if value is not None:
-                    env["XMAS"] = value
+                env.pop("STARRY_BG", None)
+                if xmas is not None:
+                    env["XMAS"] = xmas
+                if starry is not None:
+                    env["STARRY_BG"] = starry
                 subprocess.run(
-                    [sys.executable, "-c", script.replace("EXPECTED", str(enabled))],
+                    [
+                        sys.executable,
+                        "-c",
+                        script.replace("EXPECTED_XMAS", str(xmas_enabled)).replace(
+                            "EXPECTED_STARRY", str(starry_enabled)
+                        ),
+                    ],
                     env=env,
                     check=True,
                     capture_output=True,
