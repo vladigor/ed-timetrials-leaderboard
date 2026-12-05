@@ -65,8 +65,14 @@ a:hover { text-decoration: underline; }
   margin-top: 1rem;
   margin-left: 0.2rem;
   margin-right: 1rem;
-  background: url("/static/fairy-lights.svg") repeat-x center top;
+  background: url("/static/fairy-lights.svg?v=4") repeat-x center top;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fairy-lights {
+    background-image: url("/static/fairy-lights-still.svg");
+  }
 }
 
 .site-header .inner {
