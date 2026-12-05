@@ -50,17 +50,28 @@ class NavigationTests(unittest.TestCase):
         css = (Path(__file__).resolve().parents[1] / "static/css/style.css").read_text(
             encoding="utf-8"
         )
+        css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
 
         def declarations(selector):
-            match = re.search(rf"(?m)^{re.escape(selector)}\s*\{{([^}}]*)\}}", css)
-            self.assertIsNotNone(match, f"Missing style for {selector}")
-            return match.group(1)
+            for match in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
+                if selector in (part.strip() for part in match.group(1).split(",")):
+                    return match.group(2)
+            self.fail(f"Missing style for {selector}")
 
-        for selector in (".starry-bg .results-table", ".starry-bg .about-section"):
+        for selector in (".results-table", ".about-section"):
             with self.subTest(selector=selector):
                 self.assertRegex(
                     declarations(selector), r"background(?:-color)?:\s*var\(--surface\)"
                 )
+
+        for result, activity in (
+            (".results-table", ".stats-table"),
+            (".results-table th", ".stats-table th"),
+            (".results-table td", ".stats-table td"),
+        ):
+            with self.subTest(result=result, activity=activity):
+                self.assertEqual(declarations(result), declarations(activity))
+        self.assertRegex(declarations(".results-table"), r"border-radius:\s*\.5rem")
 
         for medal in ("gold", "silver", "bronze"):
             with self.subTest(medal=medal):
@@ -68,6 +79,44 @@ class NavigationTests(unittest.TestCase):
                 tint = re.search(r"background:\s*(rgba\([^)]*\))", original).group(1)
                 starry = declarations(f".starry-bg .trophy-{medal}")
                 self.assertIn(f"linear-gradient({tint}, {tint}), var(--bg)", starry)
+
+    def test_page_headings_use_shared_style(self):
+        class HeadingParser(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.classes = None
+
+            def handle_starttag(self, tag, attrs):
+                if tag == "h1" and self.classes is None:
+                    self.classes = dict(attrs).get("class", "").split()
+
+        pages = (
+            "activity.html",
+            "races-table.html",
+            "cafe-saturday.html",
+            "creators.html",
+            "today.html",
+            "about.html",
+            "community.html",
+            "alphas.html",
+            "hubs.html",
+        )
+        for page in pages:
+            with self.subTest(page=page):
+                html = templates.env.get_template(page).render(
+                    request=SimpleNamespace(state=SimpleNamespace(csp_nonce="test-nonce")),
+                    v="test",
+                    favourites_flag=False,
+                    favourites_enabled_for=[],
+                    powerplay_flag=False,
+                    powerplay_enabled_for=[],
+                    alpha_time_trials_enabled=False,
+                    alpha_time_trials_enabled_for=[],
+                    hubs=[],
+                )
+                parser = HeadingParser()
+                parser.feed(html)
+                self.assertIn("page-title", parser.classes)
 
     def test_fairy_lights_and_starry_background_are_independent(self):
         script = """

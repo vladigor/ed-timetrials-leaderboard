@@ -467,7 +467,7 @@ function renderTable() {
           ${thSort('last_activity', 'Last Activity')}
           ${thSort('created_at', 'Created')}
           ${thSort('creator', 'Creator')}
-          <th>Restrictions</th>
+          <th>Restrict-ions</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>

@@ -1113,14 +1113,22 @@ a.info-badge:hover { opacity: .8; }
   overflow-x: auto;
 }
 
-.results-table {
+.results-table,
+.stats-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: .9rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
 }
 
-.starry-bg .results-table {
-  background-color: var(--surface);
+.results-layout .results-table {
+  border: 0;
+  border-radius: 0;
+  margin-bottom: 0;
 }
 
 .alpha-races-table th:first-child,
@@ -1134,29 +1142,42 @@ a.info-badge:hover { opacity: .8; }
   table-layout: fixed;
 }
 
+#races-table-container,
+#creators-table-container {
+  overflow-x: auto;
+}
+
 #races-table-container {
   margin-right: -150px;
-  overflow-x: auto;
 }
 
 .results-table thead tr {
   background: var(--surface2);
 }
 
-.results-table th {
-  padding: .6rem 1rem;
+.results-table th,
+.stats-table th {
+  padding: .75rem 1rem;
   text-align: left;
-  font-size: .75rem;
+  font-size: .85rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: .07em;
+  letter-spacing: .05em;
   color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.results-table th {
   white-space: nowrap;
+}
+
+.results-table td,
+.stats-table td {
+  padding: .75rem 1rem;
   border-bottom: 1px solid var(--border);
 }
 
 .results-table td {
-  padding: .65rem 1rem;
-  border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
@@ -2138,9 +2159,6 @@ a.info-badge:hover { opacity: .8; }
 }
 .neidy-legend-item strong { color: var(--text); }
 
-.today-page h1 {
-  margin-bottom: 1rem;
-}
 #today-submit {
   margin: 2rem 0;
 }
@@ -2411,16 +2429,8 @@ a.info-badge:hover { opacity: .8; }
 .about-page { max-width: 72ch; }
 .guide-page { /* Uses default page-wrapper width */ }
 
-.about-title {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--text);
-  margin-bottom: 2rem;
-}
 .about-section {
   margin-bottom: 2.5rem;
-}
-.starry-bg .about-section {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: .5rem;
@@ -2850,36 +2860,10 @@ a.info-badge:hover { opacity: .8; }
   scroll-margin-top: 1.5rem;
 }
 
-.stats-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: .5rem;
-  overflow: hidden;
-  margin-bottom: 1.5rem;
-}
-
 .label-mobile { display: none; }
 
 .stats-table thead {
   background: var(--surface2);
-}
-
-.stats-table th {
-  padding: .75rem 1rem;
-  text-align: left;
-  font-size: .85rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: .05em;
-  border-bottom: 1px solid var(--border);
-}
-
-.stats-table td {
-  padding: .75rem 1rem;
-  border-bottom: 1px solid var(--border);
 }
 
 .stats-table tbody tr:last-child td {
@@ -3426,12 +3410,15 @@ a.info-badge:hover { opacity: .8; }
     font-size: 1.5rem;
   }
 
-  .stats-table {
+  .stats-table,
+  .results-table:not(.alpha-races-table) {
     font-size: .85rem;
   }
 
   .stats-table th,
-  .stats-table td {
+  .stats-table td,
+  .results-table:not(.alpha-races-table) th,
+  .results-table:not(.alpha-races-table) td {
     padding: .5rem .75rem;
   }
 
@@ -3596,10 +3583,6 @@ a.info-badge:hover { opacity: .8; }
 
 .system-races-table .results-table {
   table-layout: auto;
-}
-
-.systems-title {
-  padding-bottom: 1.5rem;
 }
 
 .system-alphas {
