@@ -2222,7 +2222,7 @@
   "VLADIGOR-Blackiron Raised Raceway": {
     "map": {
       "thumbnail": "maps/thumbnails/blackiron_raised_raceway.png",
-      "target": "maps/blackiron_raised_raceway.png"
+      "target": "https://frinkbottle.uk/TimeTrials/index.html?map=VLADIGOR-Blackiron%20Raised%20Raceway"
     },
     "links": [
       {
