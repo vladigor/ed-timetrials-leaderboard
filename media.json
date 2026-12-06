@@ -2212,6 +2212,11 @@
         "label": "Demo video",
         "type": "video",
         "url": "https://youtu.be/jmdlWZ7v3yc"
+      },
+      {
+        "label": "Expert video",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=hi1Yv585zFU"
       }
     ],
     "map": {
