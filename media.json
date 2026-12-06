@@ -2215,8 +2215,8 @@
       }
     ],
     "map": {
-      "thumbnail": "maps/thumbnails/cortes_rooftop_speedway_thumb.png",
-      "target": "maps/cortes_rooftop_speedway_thumb.png"
+      "thumbnail": "maps/thumbnails/CortesRooftopSpeedway.jpg",
+      "target": "https://frinkbottle.uk/TimeTrials/index.html?map=ALEC%20TURNER-CORTES_ROOFTOPS"
     }
   },
   "VLADIGOR-Blackiron Raised Raceway": {
