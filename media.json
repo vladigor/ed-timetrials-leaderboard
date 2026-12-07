@@ -2224,6 +2224,11 @@
         "label": "Expert video",
         "type": "video",
         "url": "https://www.youtube.com/watch?v=hi1Yv585zFU"
+      },
+      {
+        "label": "Chase cam",
+        "type": "video",
+        "url": "https://youtu.be/K-KSGldMWNs"
       }
     ],
     "map": {
