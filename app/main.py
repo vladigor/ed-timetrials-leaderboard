@@ -639,6 +639,8 @@ async def edit_hub_submit(
         slug = url_slug.strip() or hub_slug(name)
         if slug in hubs:
             raise HTTPException(status_code=409, detail="Hub slug already exists")
+    if not re.fullmatch(r"[a-z0-9-]+", slug):
+        raise HTTPException(status_code=422, detail="Invalid hub slug")
     entry = {
         **hubs.get(slug, {}),
         "name": name.strip(),
