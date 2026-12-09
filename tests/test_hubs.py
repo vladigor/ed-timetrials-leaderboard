@@ -278,6 +278,21 @@ class HubTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(saved["poster_path"], "system-assets/test-tour/poster.png")
         self.assertEqual(saved["thumbnail_path"], "system-assets/test-tour/thumbnails/poster.png")
 
+    async def test_editor_rejects_hub_asset_directory_symlink_outside_assets(self):
+        assets_dir = Path(self.temp.name) / "hubs"
+        assets_dir.mkdir()
+        outside = Path(self.temp.name) / "hubs-other"
+        outside.mkdir()
+        (assets_dir / "test-tour").symlink_to(outside, target_is_directory=True)
+        with patch("app.main.ENV", "dev"), patch("app.main.HUB_ASSETS_DIR", assets_dir):
+            response = await self.client.post(
+                "/hub/test-tour/edit",
+                data={"name": "Test Tour", "systems": "Sol"},
+                files={"poster_image": ("poster.png", b"image", "image/png")},
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(list(outside.iterdir()), [])
+
     async def test_daylight_fallback_does_not_use_expired_bulk_state(self):
         db = await get_db()
         try:

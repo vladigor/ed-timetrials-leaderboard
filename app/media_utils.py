@@ -32,21 +32,27 @@ async def save_uploaded_image(upload_file: UploadFile, maps_dir: Path) -> Path:
         raise ValueError("No filename provided")
 
     # Validate file extension
-    file_ext = Path(upload_file.filename).suffix.lower()
+    safe_filename = Path(upload_file.filename).name
+    file_ext = Path(safe_filename).suffix.lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         raise ValueError(f"File extension {file_ext} not allowed. Allowed: {ALLOWED_EXTENSIONS}")
 
     # Create a safe filename (avoid overwriting existing files)
-    base_name = Path(upload_file.filename).stem
-    target_path = maps_dir / upload_file.filename
+    base_name = Path(safe_filename).stem
+    maps_dir = maps_dir.resolve()
+    target_path = maps_dir / safe_filename
     counter = 1
-    while target_path.exists():
-        target_path = maps_dir / f"{base_name}_{counter}{file_ext}"
-        counter += 1
-
-    # Save the file
     content = await upload_file.read()
-    target_path.write_bytes(content)
+    while True:
+        if not target_path.resolve().is_relative_to(maps_dir):
+            raise ValueError("Invalid upload filename")
+        try:
+            with target_path.open("xb") as file:
+                file.write(content)
+            break
+        except FileExistsError:
+            target_path = maps_dir / f"{base_name}_{counter}{file_ext}"
+            counter += 1
 
     log.info("Saved uploaded image to %s", target_path)
     return target_path
@@ -66,9 +72,15 @@ async def generate_thumbnail(image_path: Path, thumbnails_dir: Path) -> Path:
     Raises:
         RuntimeError: If ImageMagick is not available or thumbnail generation fails
     """
+    base_dir = image_path.parent.resolve()
+    thumbnails_dir = thumbnails_dir.resolve()
+    if not thumbnails_dir.is_relative_to(base_dir):
+        raise RuntimeError("Invalid thumbnail directory")
     thumbnails_dir.mkdir(exist_ok=True)
 
     thumbnail_path = thumbnails_dir / image_path.name
+    if not thumbnail_path.resolve().is_relative_to(thumbnails_dir):
+        raise RuntimeError("Invalid thumbnail path")
     thumbnail_height = 190
 
     # Use ImageMagick to create thumbnail

@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import mimetypes
+import os
 import re
 import secrets
 from contextlib import asynccontextmanager, suppress
@@ -661,7 +662,11 @@ async def edit_hub_submit(
         from .media_utils import generate_thumbnail, save_uploaded_image
 
         HUB_ASSETS_DIR.mkdir(exist_ok=True)
-        slug_dir = HUB_ASSETS_DIR / slug
+        base_assets_dir = os.path.realpath(HUB_ASSETS_DIR)
+        slug_dir_path = os.path.realpath(os.path.join(base_assets_dir, slug))
+        if not slug_dir_path.startswith(os.path.join(base_assets_dir, "")):
+            raise HTTPException(status_code=400, detail="Invalid hub asset directory")
+        slug_dir = Path(slug_dir_path)
         slug_dir.mkdir(exist_ok=True)
         try:
             saved_path = await save_uploaded_image(poster_image, slug_dir)
@@ -684,7 +689,8 @@ async def edit_hub_submit(
     editorial_metadata.save_metadata(editorial_metadata.HUBS_PATH, hubs)
 
     suffix = "" if published == "1" else "/edit"
-    return RedirectResponse(url=f"/hub/{slug}{suffix}", status_code=303)
+    safe_slug = quote(slug, safe="")
+    return RedirectResponse(url="/hub/" + safe_slug + suffix, status_code=303)
 
 
 @app.get("/race/{key}/add-media", response_class=HTMLResponse)

@@ -118,7 +118,18 @@ day/night data remains available during a stalled upstream request, a stalled
 refresh does not delay HTTP availability, pending startup work is
 cancelled on shutdown, scheduled polling starts only after the refresh and stops
 on shutdown, refresh errors are logged without preventing polling, and offline
-mode and database initialization failures retain their expected behavior.
+mode and database initialization failures retain their expected behavior. They
+also check the CSP nonce on inline scripts in the rendered home page.
+
+## Upload Path Regression Checks
+
+```bash
+.venv/bin/python3 -m unittest discover -s tests -p 'test_media_utils.py' -v
+.venv/bin/python3 -m unittest discover -s tests -p 'test_hubs.py' -v
+```
+
+These checks use temporary directories and cover upload filename handling,
+collision and symlink protection, thumbnail containment, and hub poster uploads.
 
 ## Updating Hooks
 

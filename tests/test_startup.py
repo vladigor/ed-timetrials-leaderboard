@@ -1,10 +1,10 @@
 """Regression checks for non-blocking startup and background refresh cleanup."""
 
 import asyncio
-import re
 import tempfile
 import unittest
 from contextlib import ExitStack
+from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -13,6 +13,18 @@ import httpx
 from app.database import get_db
 from app.main import app, lifespan
 from app.scheduler import full_refresh
+
+
+class InlineScriptParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.nonces = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script":
+            attributes = dict(attrs)
+            if "src" not in attributes:
+                self.nonces.append(attributes.get("nonce"))
 
 
 class StartupTests(unittest.IsolatedAsyncioTestCase):
@@ -35,13 +47,24 @@ class StartupTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(response.status_code, 200)
         policy = response.headers["content-security-policy"]
-        inline_scripts = re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>", response.text)
-        self.assertTrue(inline_scripts)
-        nonce = re.search(r'\bnonce="([^"]+)"', inline_scripts[0]).group(1)
-        self.assertTrue(all(f'nonce="{nonce}"' in tag for tag in inline_scripts))
+        parser = InlineScriptParser()
+        parser.feed(response.text)
+        self.assertTrue(parser.nonces)
+        nonce = parser.nonces[0]
+        self.assertTrue(nonce)
+        self.assertTrue(all(script_nonce == nonce for script_nonce in parser.nonces))
         self.assertIn(f"'nonce-{nonce}'", policy)
         self.assertIn("object-src 'none'", policy)
         self.assertIn("frame-ancestors 'self'", policy)
+
+    def test_inline_script_parser_distinguishes_src_from_data_src(self):
+        parser = InlineScriptParser()
+        parser.feed(
+            '<SCRIPT NONCE="abc">inline()</SCRIPT>'
+            '<script src = "external.js"></script>'
+            '<script data-src="external.js">missing_nonce()</script>'
+        )
+        self.assertEqual(parser.nonces, ["abc", None])
 
     async def test_slow_refresh_does_not_delay_serving_and_is_cancelled_on_shutdown(self):
         started = asyncio.Event()
