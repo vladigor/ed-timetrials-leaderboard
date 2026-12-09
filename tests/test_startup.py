@@ -35,7 +35,9 @@ class StartupTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(response.status_code, 200)
         policy = response.headers["content-security-policy"]
-        inline_scripts = re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>", response.text)
+        inline_scripts = re.findall(
+            r"<script\b(?![^>]*\bsrc=)[^>]*>", response.text, flags=re.IGNORECASE
+        )
         self.assertTrue(inline_scripts)
         nonce = re.search(r'\bnonce="([^"]+)"', inline_scripts[0]).group(1)
         self.assertTrue(all(f'nonce="{nonce}"' in tag for tag in inline_scripts))
