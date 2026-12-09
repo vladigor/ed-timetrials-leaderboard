@@ -37,8 +37,9 @@ async def save_uploaded_image(upload_file: UploadFile, maps_dir: Path) -> Path:
         raise ValueError(f"File extension {file_ext} not allowed. Allowed: {ALLOWED_EXTENSIONS}")
 
     # Create a safe filename (avoid overwriting existing files)
-    base_name = Path(upload_file.filename).stem
-    target_path = maps_dir / upload_file.filename
+    safe_filename = Path(upload_file.filename).name
+    base_name = Path(safe_filename).stem
+    target_path = maps_dir / safe_filename
     counter = 1
     while target_path.exists():
         target_path = maps_dir / f"{base_name}_{counter}{file_ext}"
@@ -66,9 +67,14 @@ async def generate_thumbnail(image_path: Path, thumbnails_dir: Path) -> Path:
     Raises:
         RuntimeError: If ImageMagick is not available or thumbnail generation fails
     """
-    thumbnails_dir.mkdir(exist_ok=True)
+    base_dir = image_path.parent.resolve()
+    resolved_thumbnails_dir = thumbnails_dir.resolve()
+    if base_dir not in resolved_thumbnails_dir.parents and resolved_thumbnails_dir != base_dir:
+        raise RuntimeError("Invalid thumbnail directory path")
 
-    thumbnail_path = thumbnails_dir / image_path.name
+    resolved_thumbnails_dir.mkdir(exist_ok=True)
+
+    thumbnail_path = resolved_thumbnails_dir / image_path.name
     thumbnail_height = 190
 
     # Use ImageMagick to create thumbnail

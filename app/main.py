@@ -661,7 +661,10 @@ async def edit_hub_submit(
         from .media_utils import generate_thumbnail, save_uploaded_image
 
         HUB_ASSETS_DIR.mkdir(exist_ok=True)
-        slug_dir = HUB_ASSETS_DIR / slug
+        base_assets_dir = HUB_ASSETS_DIR.resolve()
+        slug_dir = (base_assets_dir / slug).resolve()
+        if base_assets_dir not in slug_dir.parents and slug_dir != base_assets_dir:
+            raise HTTPException(status_code=400, detail="Invalid hub slug")
         slug_dir.mkdir(exist_ok=True)
         try:
             saved_path = await save_uploaded_image(poster_image, slug_dir)
