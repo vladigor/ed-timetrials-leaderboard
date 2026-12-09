@@ -32,16 +32,22 @@ async def save_uploaded_image(upload_file: UploadFile, maps_dir: Path) -> Path:
         raise ValueError("No filename provided")
 
     # Validate file extension
-    file_ext = Path(upload_file.filename).suffix.lower()
+    safe_filename = Path(upload_file.filename).name
+    file_ext = Path(safe_filename).suffix.lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         raise ValueError(f"File extension {file_ext} not allowed. Allowed: {ALLOWED_EXTENSIONS}")
 
     # Create a safe filename (avoid overwriting existing files)
-    base_name = Path(upload_file.filename).stem
-    target_path = maps_dir / upload_file.filename
+    base_name = Path(safe_filename).stem
+    maps_dir_resolved = maps_dir.resolve()
+    target_path = (maps_dir_resolved / safe_filename).resolve()
+    if maps_dir_resolved not in target_path.parents:
+        raise ValueError("Invalid upload filename")
     counter = 1
     while target_path.exists():
-        target_path = maps_dir / f"{base_name}_{counter}{file_ext}"
+        target_path = (maps_dir_resolved / f"{base_name}_{counter}{file_ext}").resolve()
+        if maps_dir_resolved not in target_path.parents:
+            raise ValueError("Invalid upload filename")
         counter += 1
 
     # Save the file
