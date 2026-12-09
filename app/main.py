@@ -684,7 +684,8 @@ async def edit_hub_submit(
     editorial_metadata.save_metadata(editorial_metadata.HUBS_PATH, hubs)
 
     suffix = "" if published == "1" else "/edit"
-    return RedirectResponse(url=f"/hub/{slug}{suffix}", status_code=303)
+    safe_slug = quote(slug, safe="")
+    return RedirectResponse(url=f"/hub/{safe_slug}{suffix}", status_code=303)
 
 
 @app.get("/race/{key}/add-media", response_class=HTMLResponse)
