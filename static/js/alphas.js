@@ -8,6 +8,7 @@ const enabled = flags.alpha_time_trials || (commander && allowedCommanders.inclu
 const tableContainer = document.getElementById('races-by-type');
 const countLabel = document.getElementById('race-count');
 const searchInput = document.getElementById('filter-search');
+const hideTestedInput = document.getElementById('filter-hide-tested');
 const reviewStatus = document.getElementById('review-status');
 let allRaces = [];
 let sortBy = 'creator';
@@ -41,8 +42,9 @@ function renderTables() {
   }
   const search = searchInput.value.trim().toLowerCase();
   const races = allRaces.filter(race =>
-    [race.name, race.key, race.system, race.station, race.type, race.version]
-      .some(value => String(value || '').toLowerCase().includes(search))
+    (!hideTestedInput.checked || !reviewed.has(race.key))
+      && [race.name, race.key, race.system, race.station, race.type, race.version]
+        .some(value => String(value || '').toLowerCase().includes(search))
   );
   countLabel.textContent = `Displaying ${races.length} Alpha race${races.length === 1 ? '' : 's'}`;
 
@@ -122,7 +124,9 @@ function renderRow(race, reviewed) {
     </tr>`;
 }
 
-tableContainer.addEventListener('change', event => handleReviewChange(event, reviewStatus));
+tableContainer.addEventListener('change', event => {
+  if (handleReviewChange(event, reviewStatus)) renderTables();
+});
 
 tableContainer.addEventListener('click', event => {
   const copyButton = event.target.closest('.copy-btn');
@@ -159,4 +163,5 @@ async function handleCopySystemName(button) {
 }
 
 searchInput.addEventListener('input', renderTables);
+hideTestedInput.addEventListener('change', renderTables);
 loadAlphaTimeTrials();

@@ -28,6 +28,7 @@ test('Alpha Tested checkboxes persist by race key through toggles, filtering, so
   async function loadPage(id) {
     const handlers = {};
     const search = { value: '', addEventListener: (name, handler) => { handlers[`search-${name}`] = handler; } };
+    const hideTested = { checked: false, addEventListener: (name, handler) => { handlers[`hide-tested-${name}`] = handler; } };
     const container = { innerHTML: '', addEventListener: (name, handler) => { handlers[name] = handler; } };
     const status = { hidden: true, textContent: '' };
     globalThis.document = {
@@ -35,12 +36,13 @@ test('Alpha Tested checkboxes persist by race key through toggles, filtering, so
         'races-by-type': container,
         'race-count': {},
         'filter-search': search,
+        'filter-hide-tested': hideTested,
         'review-status': status,
       })[name],
     };
     await import(`../static/js/alphas.js?review-test=${id}`);
     await new Promise(resolve => setImmediate(resolve));
-    return { handlers, search, container, status };
+    return { handlers, search, hideTested, container, status };
   }
 
   const page = await loadPage('initial');
@@ -58,6 +60,19 @@ test('Alpha Tested checkboxes persist by race key through toggles, filtering, so
   toggle(page, races[0].key, true);
   toggle(page, races[1].key, true);
   assert.deepEqual(JSON.parse(storage.get('tt_alpha_peer_reviews')), races.map(race => race.key));
+  page.hideTested.checked = true;
+  page.handlers['hide-tested-change']();
+  assert.ok(!page.container.innerHTML.includes('<tbody>'));
+  assert.ok(!page.container.innerHTML.includes('&lt;First&gt;'));
+  assert.ok(!page.container.innerHTML.includes('Second</td>'));
+  toggle(page, races[0].key, false);
+  assert.ok(page.container.innerHTML.includes('&lt;First&gt;'));
+  assert.ok(!page.container.innerHTML.includes('Second</td>'));
+  toggle(page, races[0].key, true);
+  assert.ok(!page.container.innerHTML.includes('<tbody>'));
+  page.hideTested.checked = false;
+  page.handlers['hide-tested-change']();
+  assert.equal(page.container.innerHTML.match(/ checked/g).length, 2);
   page.search.value = 'Sol';
   page.handlers['search-input']();
   assert.equal(page.container.innerHTML.match(/ checked/g).length, 1);
@@ -68,6 +83,12 @@ test('Alpha Tested checkboxes persist by race key through toggles, filtering, so
 
   const reloaded = await loadPage('reload');
   assert.equal(reloaded.container.innerHTML.match(/ checked/g).length, 2);
+  reloaded.hideTested.checked = true;
+  reloaded.handlers['hide-tested-change']();
+  assert.ok(!reloaded.container.innerHTML.includes('&lt;First&gt;'));
+  assert.ok(!reloaded.container.innerHTML.includes('Second</td>'));
+  reloaded.hideTested.checked = false;
+  reloaded.handlers['hide-tested-change']();
   toggle(reloaded, races[0].key, false);
   assert.deepEqual(JSON.parse(storage.get('tt_alpha_peer_reviews')), ['second']);
   writeFails = true;

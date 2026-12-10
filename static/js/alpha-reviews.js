@@ -23,15 +23,17 @@ export function reviewCheckbox(race, reviewed) {
 
 export function handleReviewChange(event, status) {
   const checkbox = event.target.closest('.peer-review-checkbox');
-  if (!checkbox) return;
+  if (!checkbox) return false;
   try {
     const reviewed = readPeerReviews();
     if (checkbox.checked) reviewed.add(checkbox.dataset.raceKey);
     else reviewed.delete(checkbox.dataset.raceKey);
     localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify([...reviewed]));
     status.hidden = true;
+    return true;
   } catch (error) {
     checkbox.checked = !checkbox.checked;
     showReviewError(status, error);
+    return false;
   }
 }
