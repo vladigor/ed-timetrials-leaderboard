@@ -29,6 +29,7 @@ test('Alpha Tested checkboxes persist by race key through toggles, filtering, so
     const handlers = {};
     const search = { value: '', addEventListener: (name, handler) => { handlers[`search-${name}`] = handler; } };
     const hideTested = { checked: false, addEventListener: (name, handler) => { handlers[`hide-tested-${name}`] = handler; } };
+    const singleTable = { checked: false, addEventListener: (name, handler) => { handlers[`single-table-${name}`] = handler; } };
     const container = { innerHTML: '', addEventListener: (name, handler) => { handlers[name] = handler; } };
     const status = { hidden: true, textContent: '' };
     globalThis.document = {
@@ -37,12 +38,13 @@ test('Alpha Tested checkboxes persist by race key through toggles, filtering, so
         'race-count': {},
         'filter-search': search,
         'filter-hide-tested': hideTested,
+        'filter-single-table': singleTable,
         'review-status': status,
       })[name],
     };
     await import(`../static/js/alphas.js?review-test=${id}`);
     await new Promise(resolve => setImmediate(resolve));
-    return { handlers, search, hideTested, container, status };
+    return { handlers, search, hideTested, singleTable, container, status };
   }
 
   const page = await loadPage('initial');
@@ -53,6 +55,8 @@ test('Alpha Tested checkboxes persist by race key through toggles, filtering, so
   };
   assert.equal(page.container.innerHTML.match(/type="checkbox"/g).length, 2);
   assert.ok(page.container.innerHTML.indexOf('Tested</th>') > page.container.innerHTML.indexOf('Location</th>'));
+  assert.equal(page.container.innerHTML.match(/<table/g).length, 2);
+  assert.ok(!page.container.innerHTML.includes('data-sort="type"'));
   assert.ok(page.container.innerHTML.includes('data-race-key="alpha&quot;&lt;1&gt;"'));
   assert.ok(page.container.innerHTML.includes('aria-label="Tested: &lt;First&gt;"'));
   assert.ok(!page.container.innerHTML.includes(' checked'));
@@ -73,6 +77,18 @@ test('Alpha Tested checkboxes persist by race key through toggles, filtering, so
   page.hideTested.checked = false;
   page.handlers['hide-tested-change']();
   assert.equal(page.container.innerHTML.match(/ checked/g).length, 2);
+  page.singleTable.checked = true;
+  page.handlers['single-table-change']();
+  assert.equal(page.container.innerHTML.match(/<table/g).length, 1);
+  assert.ok(page.container.innerHTML.includes('data-sort="type"'));
+  assert.ok(page.container.innerHTML.includes('<td>SHIP</td>'));
+  assert.ok(page.container.innerHTML.includes('<td>SRV</td>'));
+  page.handlers.click({ target: { closest: selector => selector === '.th-sortable' ? { dataset: { sort: 'type' } } : null } });
+  assert.ok(page.container.innerHTML.indexOf('&lt;First&gt;') < page.container.innerHTML.indexOf('Second</td>'));
+  assert.ok(page.container.innerHTML.includes('data-sort="type">Type ▲'));
+  page.singleTable.checked = false;
+  page.handlers['single-table-change']();
+  assert.equal(page.container.innerHTML.match(/<table/g).length, 2);
   page.search.value = 'Sol';
   page.handlers['search-input']();
   assert.equal(page.container.innerHTML.match(/ checked/g).length, 1);

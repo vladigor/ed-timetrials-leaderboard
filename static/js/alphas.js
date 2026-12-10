@@ -9,6 +9,7 @@ const tableContainer = document.getElementById('races-by-type');
 const countLabel = document.getElementById('race-count');
 const searchInput = document.getElementById('filter-search');
 const hideTestedInput = document.getElementById('filter-hide-tested');
+const singleTableInput = document.getElementById('filter-single-table');
 const reviewStatus = document.getElementById('review-status');
 let allRaces = [];
 let sortBy = 'creator';
@@ -53,6 +54,12 @@ function renderTables() {
     return;
   }
 
+  if (singleTableInput.checked) {
+    const rows = races.slice().sort(compareRaces).map(race => renderRow(race, reviewed, true)).join('');
+    tableContainer.innerHTML = renderTable(rows, true);
+    return;
+  }
+
   const typeOrder = ['SHIP', 'FIGHTER', 'SRV', 'ONFOOT'];
   const grouped = new Map();
   for (const race of races) {
@@ -75,19 +82,24 @@ function renderTables() {
     return `
       <section style="margin-bottom: 2rem;">
         <h2 class="cmdr-section-heading">${esc(typeLabel)}</h2>
-        <table class="results-table alpha-races-table" style="width: 100%">
-          <thead>
-            <tr>
-              ${sortHeader('creator', 'CMDR')}
-              ${sortHeader('name', 'Race')}
-              ${sortHeader('location', 'Location')}
-              <th scope="col" title="Completed the race and provided feedback">Tested</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
+        ${renderTable(rows, false)}
       </section>`;
   }).join('');
+}
+
+function renderTable(rows, includeType) {
+  return `<table class="results-table alpha-races-table" style="width: 100%">
+    <thead>
+      <tr>
+        ${sortHeader('creator', 'CMDR')}
+        ${includeType ? sortHeader('type', 'Type') : ''}
+        ${sortHeader('name', 'Race')}
+        ${sortHeader('location', 'Location')}
+        <th scope="col" title="Completed the race and provided feedback">Tested</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>`;
 }
 
 function sortHeader(column, label) {
@@ -105,10 +117,11 @@ function compareRaces(a, b) {
   return sortDir === 'asc' ? comparison : -comparison;
 }
 
-function renderRow(race, reviewed) {
+function renderRow(race, reviewed, includeType = false) {
   const location = race.station
     ? `${esc(race.system)} • ${esc(race.station)}`
     : esc(race.system);
+  const type = race.type || 'UNKNOWN';
   const copyButton = `<button class="copy-btn" data-copy="${esc(race.system)}" title="Copy system name" aria-label="Copy system name">
     <svg class="copy-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="12" height="12">
       <path fill="currentColor" d="M384 336H192c-8.8 0-16-7.2-16-16V64c0-8.8 7.2-16 16-16l140.1 0L400 115.9V320c0 8.8-7.2 16-16 16zM192 384H384c35.3 0 64-28.7 64-64V115.9c0-12.7-5.1-24.9-14.1-33.9L366.1 14.1c-9-9-21.2-14.1-33.9-14.1H192c-35.3 0-64 28.7-64 64V320c0 35.3 28.7 64 64 64zM64 128c-35.3 0-64 28.7-64 64V448c0 35.3 28.7 64 64 64H256c35.3 0 64-28.7 64-64V416H272v32c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16V192c0-8.8 7.2-16 16-16h32V128H64z"/>
@@ -118,6 +131,7 @@ function renderRow(race, reviewed) {
   return `
     <tr>
       <td>${esc(race.creator)}</td>
+      ${includeType ? `<td>${esc(type)}</td>` : ''}
       <td style="max-width: 250px; overflow-wrap: break-word; word-break: break-word; white-space: normal;">${esc(race.name)}</td>
       <td style="max-width: 250px; overflow-wrap: break-word; word-break: break-word; white-space: normal;">${location} ${copyButton}</td>
       <td style="text-align: center;">${reviewCheckbox(race, reviewed)}</td>
@@ -164,4 +178,5 @@ async function handleCopySystemName(button) {
 
 searchInput.addEventListener('input', renderTables);
 hideTestedInput.addEventListener('change', renderTables);
+singleTableInput.addEventListener('change', renderTables);
 loadAlphaTimeTrials();
