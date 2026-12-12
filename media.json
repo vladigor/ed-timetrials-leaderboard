@@ -2266,5 +2266,17 @@
         "url": "https://www.youtube.com/watch?v=fXm5gWvkhlE"
       }
     ]
+  },
+  "FOEHAMMERR-Tower Climb": {
+    "map": {
+      "thumbnail": "maps/thumbnails/panesenko_puzzle.png",
+      "target": "maps/panesenko_puzzle.png"
+    }
+  },
+  "FOEHAMMERR-Raceway Parcour mk2": {
+    "map": {
+      "thumbnail": "maps/thumbnails/carcour.JPG",
+      "target": "maps/carcour.JPG"
+    }
   }
 }
