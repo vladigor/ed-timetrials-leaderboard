@@ -2278,5 +2278,11 @@
       "thumbnail": "maps/thumbnails/carcour.JPG",
       "target": "maps/carcour.JPG"
     }
+  },
+  "DUCK0-_PTN Summer's Speedway": {
+    "map": {
+      "thumbnail": "maps/thumbnails/summers_speedway.png",
+      "target": "maps/summers_speedway.png"
+    }
   }
 }
