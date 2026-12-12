@@ -2253,5 +2253,18 @@
         "url": "https://www.youtube.com/watch?v=JnKBzG7QRBQ"
       }
     ]
+  },
+  "FOEHAMMERR-RingsRace": {
+    "map": {
+      "thumbnail": "maps/thumbnails/race_to_the_rings.JPG",
+      "target": "maps/race_to_the_rings.JPG"
+    },
+    "links": [
+      {
+        "label": "Demo video",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=fXm5gWvkhlE"
+      }
+    ]
   }
 }
