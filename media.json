@@ -2288,6 +2288,13 @@
     "map": {
       "thumbnail": "maps/thumbnails/SummersSpeedway.jpg",
       "target": "https://frinkbottle.uk/TimeTrials/index.html?map=DUCK0-_PTN%20Summer%27s%20Speedway"
-    }
+    },
+    "links": [
+      {
+        "label": "Demo video",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=dZyDQzou7pg"
+      }
+    ]
   }
 }
