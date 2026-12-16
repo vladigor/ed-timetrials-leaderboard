@@ -2286,8 +2286,8 @@
   },
   "DUCK0-_PTN Summer's Speedway": {
     "map": {
-      "thumbnail": "maps/thumbnails/summers_speedway.png",
-      "target": "maps/summers_speedway.png"
+      "thumbnail": "maps/thumbnails/SummersSpeedway.jpg",
+      "target": "https://frinkbottle.uk/TimeTrials/index.html?map=DUCK0-_PTN%20Summer%27s%20Speedway"
     }
   }
 }
