@@ -2264,6 +2264,11 @@
         "label": "Demo video",
         "type": "video",
         "url": "https://www.youtube.com/watch?v=fXm5gWvkhlE"
+      },
+      {
+        "label": "Demo video",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=z9LkilJF7QI"
       }
     ]
   },
