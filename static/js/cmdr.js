@@ -48,10 +48,17 @@ const participationBars = document.getElementById('participation-bars');
 
 // ── Init ───────────────────────────────────────────────────────────────────
 async function init() {
+  const bestRacesSection = document.getElementById('best-races-section');
   if (!cmdrName) {
     title.textContent = 'Commander not found';
+    bestRacesSection.style.display = 'none';
     return;
   }
+  document.getElementById('best-races-intro').innerHTML = `<a href="/best-races?commander=${encodeURIComponent(cmdrName)}">${
+    isSelf ? 'See your best races' : `See CMDR ${esc(cmdrName)}'s best races`
+  }</a> ranked by how well ${
+    isSelf ? 'you' : 'they'
+  } did against the field and the top racers.`;
   breadcrumb.textContent = `CMDR ${cmdrName}`;
   title.textContent      = `CMDR ${cmdrName}`;
 
