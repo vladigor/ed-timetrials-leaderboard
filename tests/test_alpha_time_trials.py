@@ -1,3 +1,4 @@
+import re
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -118,4 +119,9 @@ class AlphaTimeTrialTests(unittest.IsolatedAsyncioTestCase):
                 alphas = await client.get("/alphas")
 
         self.assertEqual(alpha.status_code, 200)
-        self.assertEqual(alpha.text, alphas.text)
+
+        # Each response carries a fresh CSP nonce
+        def mask(html):
+            return re.sub(r'nonce="[^"]*"', 'nonce="X"', html)
+
+        self.assertEqual(mask(alpha.text), mask(alphas.text))
