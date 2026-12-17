@@ -1,4 +1,4 @@
-import { formatTime, relativeTime, esc } from './utils.js';
+import { formatTime, relativeTime, esc, tagBadges } from './utils.js';
 
 // ── Utilities ──────────────────────────────────────────────────────────────
 
@@ -397,26 +397,7 @@ function versionBadge(version) {
 }
 
 function tagsBadges(tags) {
-  if (!tags) return '';
-  return tags
-    .split(',')
-    .map(t => t.trim())
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
-    .map(t => {
-      const title = t === 'Inactive' ? "It's no longer possible to compete in this time trial" : `Tagged race: ${t}`;
-      const badgeClass = t === 'DW3'
-        ? 'info-badge-dw3'
-        : t === 'DR1'
-          ? 'info-badge-dr1'
-          : t === 'Colonia'
-            ? 'info-badge-colonia'
-            : t === 'Remote'
-              ? 'info-badge-remote'
-              : 'info-badge-inactive';
-      return `<span class="info-badge ${badgeClass}" title="${esc(title)}">${esc(t)}</span>`;
-    })
-    .join(' ');
+  return tagBadges(tags, ' ');
 }
 
 function renderTopNTable(items, nameLabel, countLabel) {

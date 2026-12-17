@@ -1,4 +1,4 @@
-import { esc, formatTime, ordinal } from './utils.js';
+import { esc, formatTime, ordinal, tagBadges } from './utils.js';
 import { matchesRaceFilters, compareRaceOrder } from './race-filters.js';
 
 export function typeBadge(type) {
@@ -8,17 +8,8 @@ export function typeBadge(type) {
 }
 
 export function renderTypeTags(tags) {
-  const tagList = (tags || '').split(',').map(t => t.trim()).filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-  if (!tagList.length) return '';
-  const classes = {
-    DW3: 'info-badge-dw3', DR1: 'info-badge-dr1', Colonia: 'info-badge-colonia',
-    Remote: 'info-badge-remote', Circuit: 'info-badge-circuit',
-  };
-  return `<div class="race-type-tags">${tagList.map(tag => {
-    const title = tag === 'Inactive' ? "It's no longer possible to compete in this time trial" : `Tagged race: ${tag}`;
-    return `<span class="info-badge ${classes[tag] || 'info-badge-inactive'}" title="${esc(title)}">${esc(tag)}</span>`;
-  }).join('')}</div>`;
+  const badges = tagBadges(tags);
+  return badges ? `<div class="race-type-tags">${badges}</div>` : '';
 }
 
 export function catchabilityScore(myTime, myPos, results) {

@@ -1,4 +1,4 @@
-import { ordinal, formatTime, formatImprovement, formatDelta, relativeTime, esc } from './utils.js';
+import { ordinal, formatTime, formatImprovement, formatDelta, relativeTime, esc, tagBadges } from './utils.js';
 import { ChangePoller } from './poller.js';
 import { getFavState, cycleFavState, favDisplay } from './favourites.js';
 
@@ -660,26 +660,8 @@ function renderRace() {
   if (race.multi_system) infoBadges.push('<span class="info-badge info-badge-accent">Multi-system</span>');
   if (race.multi_planet) infoBadges.push('<span class="info-badge info-badge-accent">Multi-planet</span>');
   if (race.multi_mode) infoBadges.push('<span class="info-badge info-badge-accent">Multi-mode</span>');
-  (race.tags || '')
-    .split(',')
-    .map(t => t.trim())
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
-    .forEach(t => {
-    const title = t === 'Inactive' ? "It's no longer possible to compete in this time trial" : `Tagged race: ${t}`;
-    const badgeClass = t === 'DW3'
-      ? 'info-badge-dw3'
-      : t === 'DR1'
-        ? 'info-badge-dr1'
-        : t === 'Colonia'
-          ? 'info-badge-colonia'
-          : t === 'Remote'
-            ? 'info-badge-remote'
-            : t === 'Circuit'
-              ? 'info-badge-circuit'
-              : 'info-badge-inactive';
-    infoBadges.push(`<span class="info-badge ${badgeClass}" title="${esc(title)}">${esc(t)}</span>`);
-  });
+  const tagHtml = tagBadges(race.tags);
+  if (tagHtml) infoBadges.push(tagHtml);
   infoEl.innerHTML = infoBadges.join('');
   // Re-inject the daylight badge after every infoEl rebuild
   if (isHorizonsRace()) {

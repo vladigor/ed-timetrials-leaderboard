@@ -90,6 +90,35 @@ export function esc(str) {
     .replace(/"/g, '&quot;');
 }
 
+const INACTIVE_TAG_TITLE = "It's no longer possible to compete in this time trial";
+
+/**
+ * Render a single race tag as a badge. Colour is driven by the data-tag
+ * attribute (see `.info-badge[data-tag="..."]` in style.css).
+ * @param {string} tag
+ * @returns {string}
+ */
+export function tagBadge(tag) {
+  const title = tag === 'Inactive' ? INACTIVE_TAG_TITLE : `Tagged race: ${tag}`;
+  return `<span class="info-badge" data-tag="${esc(tag)}" title="${esc(title)}">${esc(tag)}</span>`;
+}
+
+/**
+ * Render a comma-separated tag string as alphabetically sorted badges.
+ * @param {string|null|undefined} tags
+ * @param {string} [separator]
+ * @returns {string}
+ */
+export function tagBadges(tags, separator = '') {
+  return (tags || '')
+    .split(',')
+    .map(t => t.trim())
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+    .map(tagBadge)
+    .join(separator);
+}
+
 /**
  * Compute the current day/night state and active-until time for a race,
  * using data from the /api/daynight-bulk endpoint.

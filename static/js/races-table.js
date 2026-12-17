@@ -1,4 +1,4 @@
-import { relativeTime, esc, ordinal, computeDaynightInfo } from './utils.js';
+import { relativeTime, esc, ordinal, computeDaynightInfo, tagBadges } from './utils.js';
 import { ChangePoller } from './poller.js';
 import { updateProfileDisplay } from './profile.js';
 import { getFavState, getAllFavs } from './favourites.js';
@@ -542,28 +542,8 @@ function typeBadge(type) {
 }
 
 function renderTypeTags(tags) {
-  const tagList = (tags || '')
-    .split(',')
-    .map(t => t.trim())
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-  if (!tagList.length) return '';
-
-  const badges = tagList.map((tag) => {
-    const badgeClass = tag === 'DW3'
-      ? 'info-badge-dw3'
-      : tag === 'DR1'
-        ? 'info-badge-dr1'
-        : tag === 'Colonia'
-          ? 'info-badge-colonia'
-          : tag === 'Remote'
-            ? 'info-badge-remote'
-      : tag === 'Circuit'
-        ? 'info-badge-circuit'
-        : 'info-badge-inactive';
-    const title = tag === 'Inactive' ? "It's no longer possible to compete in this time trial" : `Tagged race: ${tag}`;
-    return `<span class="info-badge ${badgeClass}" title="${esc(title)}">${esc(tag)}</span>`;
-  }).join('');
+  const badges = tagBadges(tags);
+  if (!badges) return '';
 
   return `<div class="race-type-tags">${badges}</div>`;
 }
