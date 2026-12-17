@@ -34,6 +34,10 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <script defer src="https://cloud.umami.is/script.js" data-website-id="72f7d778-1a0c-41dd-b621-ed3cbae91d55"></script>
+  {# Version nested module imports (e.g. './utils.js') so they bust caches along with the entry script #}
+  <script type="importmap" nonce="{{ request.state.csp_nonce }}">
+  {"imports": { {% for m in js_modules %}"/static/js/{{ m }}": "/static/js/{{ m }}?v={{ v }}"{% if not loop.last %}, {% endif %}{% endfor %} }}
+  </script>
   {% block extra_head %}{% endblock %}
 </head>
 <body{% if starry_bg %} class="starry-bg"{% endif %}>

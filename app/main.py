@@ -221,6 +221,7 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.globals["alpha_time_trials_available"] = ALPHA_TIME_TRIALS_ENABLED or bool(
     ALPHA_TIME_TRIALS_ENABLED_FOR
 )
+templates.env.globals["js_modules"] = sorted(p.name for p in (STATIC_DIR / "js").glob("*.js"))
 templates.env.globals["xmas"] = XMAS
 templates.env.globals["starry_bg"] = STARRY_BG
 
