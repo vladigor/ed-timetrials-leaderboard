@@ -42,6 +42,8 @@ from .config import (
 )
 from .database import init_db
 from .queries import (
+    BEST_RACES_MIN_ENTRIES,
+    get_best_races,
     get_commander_stats,
     get_creator_races,
     get_hub,
@@ -349,6 +351,11 @@ async def about_page(request: Request):
 @app.get("/rivals", response_class=HTMLResponse)
 async def rivals_page(request: Request):
     return templates.TemplateResponse("rivals.html", {"request": request, "v": STATIC_VER})
+
+
+@app.get("/best-races", response_class=HTMLResponse)
+async def best_races_page(request: Request):
+    return templates.TemplateResponse("best-races.html", {"request": request, "v": STATIC_VER})
 
 
 @app.get("/stats", response_class=HTMLResponse)
@@ -861,6 +868,14 @@ async def api_rivals(
     bubble_only: bool = Query(False),
 ):
     return await get_rivals(commander=commander, bubble_only=bubble_only)
+
+
+@app.get("/api/best-races")
+async def api_best_races(
+    commander: str = Query(..., min_length=1),
+    min_entries: int = Query(BEST_RACES_MIN_ENTRIES, ge=2, le=1000),
+):
+    return await get_best_races(commander=commander, min_entries=min_entries)
 
 
 @app.get("/api/races/new")

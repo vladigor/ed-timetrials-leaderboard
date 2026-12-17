@@ -1,0 +1,102 @@
+"""Checks for the Best Races ranking."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+
+from app.database import get_db
+from app.main import app
+from app.queries import get_best_races, score_best_race
+
+
+class BestRacesTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db_patch = patch("app.database.DB_PATH", Path(self.temp.name) / "test.sqlite3")
+        self.db_patch.start()
+        # TOP is a top racer (3 wins); ME and the fillers are not.
+        results = []
+        for race in ("r1", "r2", "r3"):
+            results += [(race, "TOP", 100), (race, "ME", 110)]
+            results += [(race, f"F{i}", 200 + i) for i in range(3)]
+        # r4: ME beats TOP, but the field is too small to count by default.
+        results += [("r4", "ME", 90), ("r4", "TOP", 100)]
+        # r5: no top racer entered and ME is last.
+        results += [("r5", f"G{i}", 100 + i) for i in range(5)] + [("r5", "me", 500)]
+        db = await get_db()
+        try:
+            await db.executescript("""
+                CREATE TABLE locations (
+                    key TEXT PRIMARY KEY, name TEXT DEFAULT '', type TEXT DEFAULT 'SHIP',
+                    tags TEXT DEFAULT ''
+                );
+                CREATE TABLE results (
+                    id INTEGER PRIMARY KEY, location TEXT, name TEXT, time INTEGER,
+                    updated TEXT DEFAULT ''
+                );
+                INSERT INTO locations (key, name) VALUES
+                    ('r1', 'R1'), ('r2', 'R2'), ('r3', 'R3'), ('r4', 'R4'), ('r5', 'R5');
+                UPDATE locations SET tags = 'DW3, Circuit' WHERE key = 'r1';
+            """)
+            await db.executemany(
+                "INSERT INTO results (location, name, time) VALUES (?, ?, ?)", results
+            )
+            await db.commit()
+        finally:
+            await db.close()
+        self.patches = [
+            patch("app.queries.TOP_RACER_MIN_MEDALS", 100),
+            patch("app.queries.TOP_RACER_MIN_GOLD", 3),
+        ]
+        for p in self.patches:
+            p.start()
+
+    async def asyncTearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.db_patch.stop()
+        self.temp.cleanup()
+
+    async def test_ranks_against_field_and_top_racers(self):
+        result = await get_best_races("me", min_entries=5)
+        self.assertEqual(result["top_racers"], ["TOP"])
+        self.assertEqual([r["key"] for r in result["races"]], ["r1", "r2", "r3", "r5"])
+        first = result["races"][0]
+        self.assertEqual((first["position"], first["total_entries"]), (2, 5))
+        self.assertEqual(first["pilots_beaten"], 3)
+        self.assertEqual(first["top_beaten"], 0)
+        self.assertEqual(
+            first["top_racers"], [{"commander": "TOP", "ahead": False, "pct_diff": 9.1}]
+        )
+        self.assertEqual(result["races"][-1]["top_racers"], [])
+        self.assertEqual([r["tags"] for r in result["races"]], ["DW3, Circuit", "", "", ""])
+
+    async def test_small_races_excluded_until_min_entries_lowered(self):
+        keys = lambda r: {race["key"] for race in r["races"]}  # noqa: E731
+        self.assertNotIn("r4", keys(await get_best_races("ME", min_entries=5)))
+        result = await get_best_races("ME", min_entries=2)
+        self.assertEqual(result["races"][0]["key"], "r4")
+        self.assertEqual(result["races"][0]["top_beaten"], 1)
+
+    async def test_unknown_commander_has_no_races(self):
+        self.assertEqual((await get_best_races("NOBODY"))["races"], [])
+
+    async def test_api_and_page(self):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            api = await client.get("/api/best-races", params={"commander": "ME", "min_entries": 5})
+            self.assertEqual(api.status_code, 200)
+            self.assertEqual(len(api.json()["races"]), 4)
+            self.assertEqual((await client.get("/best-races")).status_code, 200)
+
+    def test_beating_top_racers_scores_higher(self):
+        self.assertGreater(score_best_race(20, 15, 3, 3), score_best_race(20, 15, 3, 0))
+        self.assertGreater(score_best_race(50, 47, 0, 0), score_best_race(10, 9, 0, 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

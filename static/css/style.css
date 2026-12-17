@@ -280,7 +280,8 @@ a:hover { text-decoration: underline; }
 }
 
 .filter-bar select,
-.filter-bar input[type="text"] {
+.filter-bar input[type="text"],
+.filter-bar input[type="number"] {
   background: var(--surface2);
   border: 1px solid var(--border);
   border-radius: .35rem;
@@ -293,7 +294,8 @@ a:hover { text-decoration: underline; }
 }
 
 .filter-bar select:focus,
-.filter-bar input[type="text"]:focus {
+.filter-bar input[type="text"]:focus,
+.filter-bar input[type="number"]:focus {
   border-color: var(--accent-dim);
 }
 
@@ -1246,6 +1248,7 @@ a.info-badge:hover { opacity: .8; }
 }
 
 #races-table-container .race-type-cell,
+#best-races-container .race-type-cell,
 .system-races-table .race-type-cell {
   display: flex;
   flex-direction: column;
@@ -1254,11 +1257,13 @@ a.info-badge:hover { opacity: .8; }
 }
 
 #races-table-container .race-type-cell .badge,
+#best-races-container .race-type-cell .badge,
 .system-races-table .race-type-cell .badge {
   margin-left: 0;
 }
 
 #races-table-container .race-type-tags,
+#best-races-container .race-type-tags,
 .system-races-table .race-type-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1268,6 +1273,7 @@ a.info-badge:hover { opacity: .8; }
 }
 
 #races-table-container .race-type-tags .info-badge,
+#best-races-container .race-type-tags .info-badge,
 .system-races-table .race-type-tags .info-badge {
   font-size: .68rem;
   padding: .1rem .45rem;

@@ -1,5 +1,8 @@
 # Change log
 
+## 2026-12-17
+- Added Best Races page (`/best-races`), which ranks the races where you've done best, measured against the whole field and against the top racers (commanders with 50+ podium finishes or 15+ wins). Also available as `/api/best-races`.
+
 ## 2026-11-29
 - Added `/hubs` page for racing hubs.
 

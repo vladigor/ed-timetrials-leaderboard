@@ -471,6 +471,135 @@ async def get_rivals(commander: str, bubble_only: bool = False) -> list[dict]:
     return list(category_results.values())
 
 
+TOP_RACER_MIN_MEDALS = 50
+TOP_RACER_MIN_GOLD = 15
+BEST_RACES_MIN_ENTRIES = 8
+
+_BEST_TIMES_CTE = """
+    best AS (
+        SELECT location, name COLLATE NOCASE AS ckey, MIN(name) AS name, MIN(time) AS best_time
+        FROM results
+        GROUP BY location, name COLLATE NOCASE
+    )
+"""
+
+
+def score_best_race(total: int, beaten: int, top_faced: int, top_beaten: int) -> float:
+    """Score one race result from 0 to 1; higher means a better achievement.
+
+    Half the score is the share of the field beaten (smoothed so a big field means more
+    than a small one); half is the share of top racers beaten, which falls back to the
+    field score when no top racer entered the race.
+    """
+    field = (beaten + 1) / (total + 1)
+    top = (top_beaten + field) / (top_faced + 1)
+    return 0.5 * field + 0.5 * top
+
+
+async def get_best_races(commander: str, min_entries: int = BEST_RACES_MIN_ENTRIES) -> dict:
+    """Rank a commander's races by achievement, measured against peers and top racers.
+
+    Top racers are commanders with at least TOP_RACER_MIN_MEDALS podium finishes or
+    TOP_RACER_MIN_GOLD wins. Only races with at least ``min_entries`` pilots are considered.
+    """
+    db = await get_db()
+    try:
+        async with db.execute(
+            f"""
+            WITH {_BEST_TIMES_CTE},
+            positions AS (
+                SELECT ckey, name,
+                    RANK() OVER (PARTITION BY location ORDER BY best_time) AS position
+                FROM best
+            )
+            SELECT MIN(name) AS name FROM positions
+            GROUP BY ckey
+            HAVING SUM(position <= 3) >= ? OR SUM(position = 1) >= ?
+            """,
+            (TOP_RACER_MIN_MEDALS, TOP_RACER_MIN_GOLD),
+        ) as cursor:
+            top_racers = {row["name"].casefold(): row["name"] for row in await cursor.fetchall()}
+
+        async with db.execute(
+            f"""
+            WITH {_BEST_TIMES_CTE}
+            SELECT b.location, b.name, b.best_time, l.name AS race_name, l.type AS race_type,
+                l.tags AS race_tags
+            FROM best b
+            JOIN locations l ON l.key = b.location
+            WHERE b.location IN (SELECT location FROM best WHERE ckey = ?)
+            """,
+            (commander,),
+        ) as cursor:
+            rows = await cursor.fetchall()
+    finally:
+        await db.close()
+
+    by_race: dict[str, dict] = {}
+    for row in rows:
+        race = by_race.setdefault(
+            row["location"],
+            {
+                "key": row["location"],
+                "name": row["race_name"],
+                "type": row["race_type"],
+                "tags": row["race_tags"] or "",
+                "times": [],
+            },
+        )
+        race["times"].append((row["name"], row["best_time"]))
+
+    me = commander.casefold()
+    races = []
+    resolved_name = None
+    for race in by_race.values():
+        times = race.pop("times")
+        total = len(times)
+        my_name, my_time = next((n, t) for n, t in times if n.casefold() == me)
+        resolved_name = my_name
+        if total < min_entries:
+            continue
+
+        winner_time = min(t for _, t in times)
+        faster = sum(1 for _, t in times if t < my_time)
+        beaten = sum(1 for _, t in times if t > my_time)
+        top_results = sorted(
+            (
+                {
+                    "commander": top_racers[name.casefold()],
+                    "ahead": t > my_time,
+                    "pct_diff": round(100 * abs(t - my_time) / my_time, 1),
+                }
+                for name, t in times
+                if name.casefold() in top_racers and name.casefold() != me
+            ),
+            key=lambda r: (not r["ahead"], r["commander"]),
+        )
+        top_beaten = sum(1 for r in top_results if r["ahead"])
+        race.update(
+            position=faster + 1,
+            total_entries=total,
+            time=my_time,
+            winner_time=winner_time,
+            pct_behind_winner=round(100 * (my_time - winner_time) / winner_time, 1),
+            pilots_beaten=beaten,
+            top_racers=top_results,
+            top_beaten=top_beaten,
+            score=round(score_best_race(total, beaten, len(top_results), top_beaten), 4),
+        )
+        races.append(race)
+
+    races.sort(key=lambda r: (-r["score"], -r["total_entries"], r["name"].casefold()))
+    return {
+        "commander": resolved_name or commander,
+        "min_entries": min_entries,
+        "top_racers": sorted(top_racers.values()),
+        "top_racer_min_medals": TOP_RACER_MIN_MEDALS,
+        "top_racer_min_gold": TOP_RACER_MIN_GOLD,
+        "races": races,
+    }
+
+
 async def list_race_suggestions() -> list[dict]:
     """Return race summaries with current finisher times, without per-race detail requests."""
     races = await list_races()

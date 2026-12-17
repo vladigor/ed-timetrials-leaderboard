@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Best Races — Elite TT Leaderboards{% endblock %}
+
+{% block content %}
+  <main class="page-wrapper">
+    <div class="breadcrumb">
+      <a href="/">All Time Trials</a>
+      <span class="sep">›</span>
+      <span>Best Races</span>
+    </div>
+
+    <h1 class="page-title">Best Races</h1>
+
+    <p id="best-races-intro" class="rivals-summary cmdr-type-stat"></p>
+
+    <section class="filter-bar" aria-label="Filters">
+      <div class="filter-group">
+        <label for="filter-min-entries">Minimum pilots in race</label>
+        <input id="filter-min-entries" type="number" min="2" max="1000" value="8">
+      </div>
+      <div class="filter-group">
+        <label for="filter-type">Vehicle</label>
+        <select id="filter-type">
+          <option value="">All</option>
+          <option value="SHIP">Ship</option>
+          <option value="SRV">SRV</option>
+          <option value="FIGHTER">Fighter</option>
+          <option value="ONFOOT">On foot</option>
+        </select>
+      </div>
+      <div class="filter-group" style="justify-content:flex-end">
+        <label class="filter-toggle">
+          <input type="checkbox" id="filter-hide-dw3">
+          Hide Remote races
+        </label>
+      </div>
+    </section>
+
+    <div class="stats-section">
+      <div id="best-races-container" aria-live="polite">
+        <p class="loading-placeholder">Loading your best races…</p>
+      </div>
+    </div>
+  </main>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script type="module" src="/static/js/best-races.js?v={{ v }}"></script>
+{% endblock %}
