@@ -2919,6 +2919,28 @@ a.info-badge:hover { opacity: .8; }
   line-height: 1.6;
 }
 
+#best-races-explainer {
+  margin-top: 2rem;
+  line-height: 1.6;
+}
+
+#best-races-explainer h2 {
+  margin-bottom: .75rem;
+}
+
+#best-races-explainer p,
+#best-races-explainer ol {
+  margin: 0 0 .75rem;
+}
+
+#best-races-explainer ol {
+  padding-left: 1.5rem;
+}
+
+#best-races-explainer li {
+  margin-bottom: .5rem;
+}
+
 .table-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;

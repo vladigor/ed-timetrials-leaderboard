@@ -7,6 +7,7 @@ const intro = document.getElementById('best-races-intro');
 const minEntriesInput = document.getElementById('filter-min-entries');
 const typeFilter = document.getElementById('filter-type');
 const hideRemoteCheckbox = document.getElementById('filter-hide-dw3');
+const explainer = document.getElementById('best-races-explainer');
 const PAGE_SIZE = 25;
 
 const commander = (
@@ -50,6 +51,9 @@ function render() {
   const hl = value => `<strong class="pct-highlight">${value}</strong>`;
   intro.innerHTML = `Races ranked by how well ${hl(esc(data.commander))} did against the field and against the top racers (${topNames}) — commanders with ${hl(data.top_racer_min_medals + '+')} podium finishes or ${hl(data.top_racer_min_gold + '+')} wins. Only races with at least ${hl(data.min_entries)} pilots are included.`;
 
+  explainer.querySelectorAll('[data-fill]').forEach(el => { el.textContent = data[el.dataset.fill]; });
+  explainer.hidden = false;
+
   if (!races.length) {
     container.innerHTML = '<p class="empty-state">No races found. Try lowering the minimum number of pilots.</p>';
     return;
@@ -64,6 +68,7 @@ function render() {
       <td>${ordinal(race.position)} of ${race.total_entries}</td>
       <td>${Math.round(100 * race.pilots_beaten / (race.total_entries - 1) || 0)}%</td>
       <td class="improvement-cell">${formatTime(race.time)}${race.position === 1 ? '' : ` (+${race.pct_behind_winner}%)`}</td>
+      <td class="improvement-cell">${race.lead_pct == null ? '<span class="improvement-none">—</span>' : `<span class="improvement-better">+${race.lead_pct}%</span>`}</td>
       <td>${renderTopRacers(race)}</td>
     </tr>
   `).join('');
@@ -71,7 +76,7 @@ function render() {
   container.innerHTML = `
     <div class="table-scroll">
       <table class="stats-table">
-        <thead><tr><th>#</th><th>Race</th><th>Type</th><th>Position</th><th>Pilots beaten</th><th>Your time (vs winner)</th><th>Top racers</th></tr></thead>
+        <thead><tr><th>#</th><th>Race</th><th>Type</th><th>Position</th><th>Pilots beaten</th><th>Your time (vs winner)</th><th>Lead over 2nd</th><th>Top racers</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
@@ -90,7 +95,7 @@ function renderTopRacers(race) {
   if (!race.top_racers.length) return '<span class="improvement-none">None entered</span>';
   const chips = race.top_racers.map(top => `
     <span class="${top.ahead ? 'improvement-better' : 'improvement-worse'}"
-      title="${esc(top.commander)} is ${top.pct_diff}% ${top.ahead ? 'slower' : 'faster'} than you">${top.ahead ? '✓' : '✗'}&nbsp;<a href="/cmdr/${encodeURIComponent(top.commander)}">${esc(top.commander)}</a> ${top.ahead ? '+' : '−'}${top.pct_diff}%</span>
+      title="${esc(top.commander)} is ${top.pct_diff}% ${top.ahead ? 'slower' : 'faster'} than you">${top.ahead ? '✓' : '✗'}&nbsp;<a href="/cmdr/${encodeURIComponent(top.commander)}">${esc(top.commander === 'SHAYE BLACKWOOD' ? 'SHAYE' : top.commander)}</a> ${top.ahead ? '+' : '−'}${top.pct_diff}%</span>
   `).join('<br>');
   return `<strong>${race.top_beaten}/${race.top_racers.length} beaten</strong><br>${chips}`;
 }

@@ -42,6 +42,16 @@
         <p class="loading-placeholder">Loading your best races…</p>
       </div>
     </div>
+
+    <section id="best-races-explainer" class="stats-section" hidden>
+      <h2>How it's calculated</h2>
+      <p>For every race you've entered that has enough pilots, each race gets a score. The table is sorted from the highest score to the lowest. The score is a blend of three things, weighted roughly equally:</p>
+      <ol>
+        <li><strong>Pilots beaten.</strong> The share of the field you finished ahead of. Doing well in a big field counts for a little more than the same result in a small one, so a 3rd out of 50 beats a 3rd out of 5.</li>
+        <li><strong>Top racers beaten.</strong> The "top racers" are commanders with <span class="pct-highlight" data-fill="top_racer_min_medals"></span>+ podium finishes (1st to 3rd) or <span class="pct-highlight" data-fill="top_racer_min_gold"></span>+ wins across all races. Beating the ones who entered the race scores well. If none of them entered, this part simply follows the pilots-beaten score, so those races aren't penalised.</li>
+        <li><strong>Margin.</strong> If you won, it's how far ahead of 2nd place you were (the "Lead over 2nd" column). If you didn't win, it's how far off the winner you were (the percentage in brackets next to your time). A winning margin of <span class="pct-highlight" data-fill="margin_cap_pct"></span>% or more, or being <span class="pct-highlight" data-fill="margin_cap_pct"></span>% or more behind the winner, is the most this part can reward or penalise. This is what separates a dominant win from a photo finish.</li>
+      </ol>
+    </section>
   </main>
 {% endblock %}
 

@@ -74,6 +74,12 @@ class BestRacesTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["races"][-1]["top_racers"], [])
         self.assertEqual([r["tags"] for r in result["races"]], ["DW3, Circuit", "", "", ""])
 
+    async def test_top_racers_listed_in_finishing_order(self):
+        with patch("app.queries.TOP_RACER_MIN_MEDALS", 1):
+            result = await get_best_races("ME", min_entries=5)
+        r1 = next(r for r in result["races"] if r["key"] == "r1")
+        self.assertEqual([t["commander"] for t in r1["top_racers"]], ["TOP", "F0"])
+
     async def test_small_races_excluded_until_min_entries_lowered(self):
         keys = lambda r: {race["key"] for race in r["races"]}  # noqa: E731
         self.assertNotIn("r4", keys(await get_best_races("ME", min_entries=5)))
@@ -92,6 +98,23 @@ class BestRacesTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(api.status_code, 200)
             self.assertEqual(len(api.json()["races"]), 4)
             self.assertEqual((await client.get("/best-races")).status_code, 200)
+
+    async def test_margin_over_second_place(self):
+        result = await get_best_races("ME", min_entries=2)
+        r4 = next(r for r in result["races"] if r["key"] == "r4")
+        self.assertEqual(r4["lead_pct"], 11.1)
+        r1 = next(r for r in result["races"] if r["key"] == "r1")
+        self.assertIsNone(r1["lead_pct"])
+
+    def test_bigger_margin_scores_higher(self):
+        self.assertGreater(
+            score_best_race(30, 29, 2, 2, margin_pct=15),
+            score_best_race(30, 29, 2, 2, margin_pct=0.5),
+        )
+        self.assertGreater(
+            score_best_race(30, 20, 2, 1, margin_pct=-1),
+            score_best_race(30, 20, 2, 1, margin_pct=-30),
+        )
 
     def test_beating_top_racers_scores_higher(self):
         self.assertGreater(score_best_race(20, 15, 3, 3), score_best_race(20, 15, 3, 0))

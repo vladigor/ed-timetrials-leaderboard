@@ -474,6 +474,7 @@ async def get_rivals(commander: str, bubble_only: bool = False) -> list[dict]:
 TOP_RACER_MIN_MEDALS = 50
 TOP_RACER_MIN_GOLD = 15
 BEST_RACES_MIN_ENTRIES = 8
+BEST_RACES_MARGIN_CAP_PCT = 20
 
 _BEST_TIMES_CTE = """
     best AS (
@@ -484,16 +485,23 @@ _BEST_TIMES_CTE = """
 """
 
 
-def score_best_race(total: int, beaten: int, top_faced: int, top_beaten: int) -> float:
+def score_best_race(
+    total: int, beaten: int, top_faced: int, top_beaten: int, margin_pct: float = 0.0
+) -> float:
     """Score one race result from 0 to 1; higher means a better achievement.
 
-    Half the score is the share of the field beaten (smoothed so a big field means more
-    than a small one); half is the share of top racers beaten, which falls back to the
-    field score when no top racer entered the race.
+    Weighted blend of three parts:
+    - the share of the field beaten (smoothed so a big field means more than a small one);
+    - the share of top racers beaten, which falls back to the field score when no top
+      racer entered the race;
+    - the margin: a winner's lead over 2nd place, or minus the gap to the winner for
+      everyone else, capped at +/-BEST_RACES_MARGIN_CAP_PCT and rescaled to 0..1.
     """
     field = (beaten + 1) / (total + 1)
     top = (top_beaten + field) / (top_faced + 1)
-    return 0.5 * field + 0.5 * top
+    cap = BEST_RACES_MARGIN_CAP_PCT
+    margin = (max(-cap, min(cap, margin_pct)) + cap) / (2 * cap)
+    return 0.35 * field + 0.35 * top + 0.3 * margin
 
 
 async def get_best_races(commander: str, min_entries: int = BEST_RACES_MIN_ENTRIES) -> dict:
@@ -563,29 +571,35 @@ async def get_best_races(commander: str, min_entries: int = BEST_RACES_MIN_ENTRI
         winner_time = min(t for _, t in times)
         faster = sum(1 for _, t in times if t < my_time)
         beaten = sum(1 for _, t in times if t > my_time)
-        top_results = sorted(
-            (
-                {
-                    "commander": top_racers[name.casefold()],
-                    "ahead": t > my_time,
-                    "pct_diff": round(100 * abs(t - my_time) / my_time, 1),
-                }
-                for name, t in times
-                if name.casefold() in top_racers and name.casefold() != me
-            ),
-            key=lambda r: (not r["ahead"], r["commander"]),
-        )
+        # Top racers in the order they finished the race
+        top_results = [
+            {
+                "commander": top_racers[name.casefold()],
+                "ahead": t > my_time,
+                "pct_diff": round(100 * abs(t - my_time) / my_time, 1),
+            }
+            for name, t in sorted(times, key=lambda x: (x[1], x[0].casefold()))
+            if name.casefold() in top_racers and name.casefold() != me
+        ]
         top_beaten = sum(1 for r in top_results if r["ahead"])
+        pct_behind_winner = 100 * (my_time - winner_time) / winner_time
+        # Winners are measured by their lead over 2nd; everyone else by how far off the win
+        others = [t for n, t in times if n.casefold() != me]
+        lead_pct = 100 * (min(others) - my_time) / my_time if faster == 0 and others else None
+        margin_pct = lead_pct if lead_pct is not None else -pct_behind_winner
         race.update(
             position=faster + 1,
             total_entries=total,
             time=my_time,
             winner_time=winner_time,
-            pct_behind_winner=round(100 * (my_time - winner_time) / winner_time, 1),
+            pct_behind_winner=round(pct_behind_winner, 1),
+            lead_pct=None if lead_pct is None else round(lead_pct, 1),
             pilots_beaten=beaten,
             top_racers=top_results,
             top_beaten=top_beaten,
-            score=round(score_best_race(total, beaten, len(top_results), top_beaten), 4),
+            score=round(
+                score_best_race(total, beaten, len(top_results), top_beaten, margin_pct), 4
+            ),
         )
         races.append(race)
 
@@ -596,6 +610,7 @@ async def get_best_races(commander: str, min_entries: int = BEST_RACES_MIN_ENTRI
         "top_racers": sorted(top_racers.values()),
         "top_racer_min_medals": TOP_RACER_MIN_MEDALS,
         "top_racer_min_gold": TOP_RACER_MIN_GOLD,
+        "margin_cap_pct": BEST_RACES_MARGIN_CAP_PCT,
         "races": races,
     }
 
