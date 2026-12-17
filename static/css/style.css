@@ -955,7 +955,7 @@ a:hover { text-decoration: underline; }
 .info-badge[data-tag="Crater jump"] { --tag-colour: #e0533d; }
 .info-badge[data-tag="Crater cross"] { --tag-colour: #b06a3b; }
 .info-badge[data-tag="Parkour"] { --tag-colour: #e060a8; }
-.info-badge[data-tag="Rallycross"] { --tag-colour: #8fbf2f; }
+.info-badge[data-tag="Rallycross"] { --tag-colour: #7f9a55; }
 .info-badge[data-tag="Tarmac circuit"] { --tag-colour: #6b8fb8; }
 .info-badge[data-tag="Off-road circuit"] { --tag-colour: #4fa05f; }
 .info-badge[data-tag="Tower climb"] { --tag-colour: #9a62d8; }
