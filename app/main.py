@@ -40,7 +40,7 @@ from .config import (
     STARRY_BG,
     XMAS,
 )
-from .database import init_db
+from .database import get_db, init_db
 from .queries import (
     BEST_RACES_MIN_ENTRIES,
     get_best_races,
@@ -540,6 +540,16 @@ async def community_page(request: Request):
     return templates.TemplateResponse("community.html", {"request": request, "v": STATIC_VER})
 
 
+def parse_tags(value: str | None) -> list[str]:
+    """Split a comma-separated tag string into unique, trimmed tags (order preserved)."""
+    seen: dict[str, str] = {}
+    for part in (value or "").split(","):
+        tag = part.strip()
+        if tag:
+            seen.setdefault(tag.casefold(), tag)
+    return list(seen.values())
+
+
 @app.get("/race/{key}/edit-metadata", response_class=HTMLResponse)
 async def edit_race_metadata_page(request: Request, key: str):
     if ENV != "dev":
@@ -553,6 +563,18 @@ async def edit_race_metadata_page(request: Request, key: str):
     override = editorial_metadata.load_metadata(editorial_metadata.RACES_PATH).get(key, {})
     effective_station = race["station"]
     effective_body = editorial_metadata.normalise_body(race["system"], race["address"])
+    db = await get_db()
+    try:
+        async with db.execute(
+            "SELECT tags FROM locations WHERE tags IS NOT NULL AND tags != ''"
+        ) as cursor:
+            known_tags = sorted(
+                {t.strip() for (value,) in await cursor.fetchall() for t in value.split(",")}
+                - {""},
+                key=str.casefold,
+            )
+    finally:
+        await db.close()
     return templates.TemplateResponse(
         "edit-race-metadata.html",
         {
@@ -562,6 +584,8 @@ async def edit_race_metadata_page(request: Request, key: str):
             "override": override,
             "effective_station": effective_station,
             "effective_body": effective_body,
+            "race_tags": parse_tags(race.get("tags")),
+            "known_tags": known_tags,
         },
     )
 
@@ -571,6 +595,7 @@ async def edit_race_metadata_submit(
     key: str,
     station: Annotated[str, Form()] = "",
     body: Annotated[str, Form()] = "",
+    tags: Annotated[str | None, Form()] = None,
 ):
     if ENV != "dev":
         raise HTTPException(
@@ -590,6 +615,17 @@ async def edit_race_metadata_submit(
     if not entry:
         del metadata[key]
     editorial_metadata.save_metadata(editorial_metadata.RACES_PATH, metadata)
+
+    if tags is not None:
+        db = await get_db()
+        try:
+            await db.execute(
+                "UPDATE locations SET tags = ? WHERE key = ?",
+                (", ".join(parse_tags(tags)), key),
+            )
+            await db.commit()
+        finally:
+            await db.close()
 
     safe_key = quote(race["key"], safe="")
     return RedirectResponse(url=f"/race/{safe_key}", status_code=303)

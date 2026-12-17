@@ -333,6 +333,25 @@ class HubTests(unittest.IsolatedAsyncioTestCase):
             json.loads(self.races_path.read_text())["one"], {"notes": "Keep", "station": "New"}
         )
 
+    async def test_race_metadata_editor_updates_tags(self):
+        with patch("app.main.ENV", "dev"):
+            page = await self.client.get("/race/inactive/edit-metadata")
+            self.assertIn('value="Inactive"', page.text)
+            response = await self.client.post(
+                "/race/inactive/edit-metadata", data={"tags": " Parkour, Inactive ,parkour,, DW3"}
+            )
+            self.assertEqual(response.status_code, 303)
+            await self.client.post("/race/one/edit-metadata", data={"station": "X"})
+        db = await get_db()
+        try:
+            async with db.execute(
+                "SELECT key, tags FROM locations WHERE key IN ('inactive','one')"
+            ) as c:
+                tags = {row["key"]: row["tags"] for row in await c.fetchall()}
+        finally:
+            await db.close()
+        self.assertEqual(tags, {"inactive": "Parkour, Inactive, DW3", "one": ""})
+
     async def test_hub_page_exposes_alpha_flags(self):
         with (
             patch("app.main.ALPHA_TIME_TRIALS_ENABLED", False),

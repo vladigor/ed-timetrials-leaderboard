@@ -30,10 +30,57 @@
       <input type="text" id="body" name="body" class="form-input" value="{{ override.body or '' }}" placeholder="{{ effective_body }}">
     </div>
 
+    <div class="form-section">
+      <label for="tags">Tags</label>
+      <input type="text" id="tags" name="tags" class="form-input" value="{{ race_tags | join(', ') }}" list="known-tags" placeholder="Comma-separated, e.g. Rallycross, Endurance" autocomplete="off">
+      <datalist id="known-tags">
+        {% for tag in known_tags %}<option value="{{ tag }}">{% endfor %}
+      </datalist>
+      <div class="tag-toggles" id="tag-toggles">
+        {% for tag in known_tags %}
+        <button type="button" class="btn-secondary tag-toggle{% if tag in race_tags %} active{% endif %}" data-tag="{{ tag }}" aria-pressed="{{ 'true' if tag in race_tags else 'false' }}">{{ tag }}</button>
+        {% endfor %}
+      </div>
+      <p class="muted">Click a tag to add or remove it, or type new ones. Saved straight to this server's database (not version-controlled).</p>
+    </div>
+
     <div class="form-actions">
       <button type="submit" class="btn-primary">Save Metadata</button>
       <a href="/race/{{ race.key }}" class="btn-secondary">Cancel</a>
     </div>
   </form>
 </main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script nonce="{{ request.state.csp_nonce }}">
+(function () {
+  const input = document.getElementById("tags");
+  const buttons = document.querySelectorAll(".tag-toggle");
+  const parse = () => input.value.split(",").map((t) => t.trim()).filter(Boolean);
+  const sync = () => {
+    const current = new Set(parse().map((t) => t.toLowerCase()));
+    buttons.forEach((b) => {
+      const on = current.has(b.dataset.tag.toLowerCase());
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on);
+      b.style.fontWeight = on ? "bold" : "normal";
+      b.style.opacity = on ? "1" : "0.6";
+    });
+  };
+  buttons.forEach((b) =>
+    b.addEventListener("click", () => {
+      const tag = b.dataset.tag;
+      const tags = parse();
+      const i = tags.findIndex((t) => t.toLowerCase() === tag.toLowerCase());
+      if (i >= 0) tags.splice(i, 1);
+      else tags.push(tag);
+      input.value = tags.join(", ");
+      sync();
+    })
+  );
+  input.addEventListener("input", sync);
+  sync();
+})();
+</script>
 {% endblock %}
