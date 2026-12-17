@@ -24,7 +24,7 @@ class PodiumShipStatsTests(unittest.IsolatedAsyncioTestCase):
                     key TEXT PRIMARY KEY, name TEXT DEFAULT '', type TEXT DEFAULT 'SHIP',
                     version TEXT DEFAULT '', system TEXT DEFAULT '', creator TEXT DEFAULT '',
                     tags TEXT DEFAULT '', multi_planet INTEGER DEFAULT 0,
-                    multi_system INTEGER DEFAULT 0
+                    multi_system INTEGER DEFAULT 0, multi_mode INTEGER DEFAULT 0
                 );
                 CREATE TABLE results (
                     id INTEGER PRIMARY KEY, location TEXT, name TEXT, time INTEGER,

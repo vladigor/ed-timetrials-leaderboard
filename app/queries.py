@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 from statistics import median
 from typing import Any
@@ -317,16 +318,78 @@ async def list_races(
         await db.close()
 
 
+RIVAL_VEHICLES = {"SRV": "SRV", "SHIP": "Ship", "FIGHTER": "Fighter", "ONFOOT": "On foot"}
+RIVAL_SUBTYPES = {
+    "SRV": [
+        "Hill climb",
+        "Downhill",
+        "Crater jump",
+        "Crater cross",
+        "Parkour",
+        "Rallycross",
+        "Tarmac circuit",
+        "Off-road circuit",
+        "Tower climb",
+        "Circumnavigation",
+        "Agility",
+        "Biathlon",
+        "Endurance",
+    ],
+    "SHIP": ["Port", "Canyon", "Pylon", "Speedbowl", "Buckyball", "Agility"],
+    "FIGHTER": ["Port", "Canyon", "Pylon", "Speedbowl", "Buckyball", "Agility"],
+    "ONFOOT": ["Parkour", "Mountain climb"],
+}
+
+
+def _rival_key(vehicle: str, name: str) -> str:
+    return f"{vehicle.lower()}_{re.sub(r'[^a-z0-9]+', '_', name.lower()).strip('_')}"
+
+
+# (key, label, vehicle, subtype) in display order; subtype None means "Other", "Multi" for
+# ships spanning several modes/planets/systems. Order within a vehicle is also the priority
+# used to pick one category for a race carrying several sub-type tags.
+RIVAL_CATEGORIES = [
+    entry
+    for vehicle, label in RIVAL_VEHICLES.items()
+    for entry in (
+        [
+            (_rival_key(vehicle, sub), f"{label} - {sub}", vehicle, sub)
+            for sub in RIVAL_SUBTYPES[vehicle]
+        ]
+        + (
+            [
+                (
+                    _rival_key(vehicle, "multi"),
+                    f"{label} - Multi-mode/planet/system",
+                    vehicle,
+                    "Multi",
+                )
+            ]
+            if vehicle == "SHIP"
+            else []
+        )
+        + [(_rival_key(vehicle, "other"), f"{label} - Other", vehicle, None)]
+    )
+]
+
+
+def rival_category(race_type: str, tags: str | None, is_multi: bool) -> str:
+    """Pick the single rivals category for a race from its vehicle type and sub-type tags."""
+    vehicle = (race_type or "").upper()
+    if vehicle == "SHIP":
+        tag_set = {t.strip().casefold() for t in (tags or "").split(",")}
+        if is_multi or tag_set & {"multi-mode", "multi-system", "multi-planet"}:
+            return _rival_key(vehicle, "multi")
+    tag_set = {t.strip().casefold() for t in (tags or "").split(",")}
+    for subtype in RIVAL_SUBTYPES.get(vehicle, []):
+        if subtype.casefold() in tag_set:
+            return _rival_key(vehicle, subtype)
+    return _rival_key(vehicle, "other")
+
+
 async def get_rivals(commander: str, bubble_only: bool = False) -> list[dict]:
-    """Return each race-type category's strongest six current rivalries."""
-    categories = [
-        ("srv_circuit", "SRV - Circuit"),
-        ("srv_non_circuit", "SRV - Non-Circuit"),
-        ("ship_canyon", "Ship - Canyons and Ports"),
-        ("ship_buckyball", "Ship - Buckyball and Crater Makers"),
-        ("fighter", "Fighter"),
-        ("on_foot", "On foot"),
-    ]
+    """Return each race sub-type category's strongest current rivalries."""
+    categories = [(key, label) for key, label, *_ in RIVAL_CATEGORIES]
     category_results = {
         key: {
             "key": key,
@@ -359,24 +422,9 @@ async def get_rivals(commander: str, bubble_only: bool = False) -> list[dict]:
                 GROUP BY location, name COLLATE NOCASE
             )
             SELECT
-                CASE
-                    WHEN UPPER(l.type) = 'SHIP' AND (
-                        l.multi_mode = 1 OR l.multi_system = 1 OR l.multi_planet = 1 OR
-                        (',' || replace(lower(COALESCE(l.tags, '')), ' ', '') || ',')
-                            LIKE '%,multi-mode,%' OR
-                        (',' || replace(lower(COALESCE(l.tags, '')), ' ', '') || ',')
-                            LIKE '%,multi-system,%' OR
-                        (',' || replace(lower(COALESCE(l.tags, '')), ' ', '') || ',')
-                            LIKE '%,multi-planet,%'
-                    ) THEN 'ship_buckyball'
-                    WHEN UPPER(l.type) = 'SHIP' THEN 'ship_canyon'
-                    WHEN UPPER(l.type) = 'SRV' AND
-                        (',' || replace(lower(COALESCE(l.tags, '')), ' ', '') || ',')
-                            LIKE '%,circuit,%' THEN 'srv_circuit'
-                    WHEN UPPER(l.type) = 'SRV' THEN 'srv_non_circuit'
-                    WHEN UPPER(l.type) = 'FIGHTER' THEN 'fighter'
-                    WHEN UPPER(l.type) = 'ONFOOT' THEN 'on_foot'
-                END AS category,
+                l.type AS race_type,
+                l.tags AS race_tags,
+                (l.multi_mode = 1 OR l.multi_system = 1 OR l.multi_planet = 1) AS is_multi,
                 rival.commander,
                 rival.best_time AS rival_time,
                 mine.best_time AS commander_time,
@@ -403,9 +451,7 @@ async def get_rivals(commander: str, bubble_only: bool = False) -> list[dict]:
     ahead_counts = {key: 0 for key, _ in categories}
     matchup_counts = {key: 0 for key, _ in categories}
     for row in rows:
-        category = row["category"]
-        if category is None:
-            continue
+        category = rival_category(row["race_type"], row["race_tags"], row["is_multi"])
         race_counts[category].add(row["race_key"])
         if row["rival_time"] is None:
             continue
@@ -2413,6 +2459,30 @@ async def get_stats_with_limit(limit: int = 6) -> dict:
             """,
         ) as cur:
             stats["onfoot_races"] = (await cur.fetchone())["cnt"]
+
+        async with db.execute(
+            """
+            SELECT l.type, l.tags,
+                (l.multi_mode = 1 OR l.multi_system = 1 OR l.multi_planet = 1) AS is_multi
+            FROM locations l
+            WHERE l.type IN ('SRV', 'SHIP', 'FIGHTER', 'ONFOOT')
+                AND (l.tags IS NULL OR l.tags NOT LIKE '%Inactive%')
+            """,
+        ) as cur:
+            subtype_counts: dict[str, dict[str, int]] = {}
+            for row in await cur.fetchall():
+                key = rival_category(row["type"], row["tags"], row["is_multi"])
+                bucket = subtype_counts.setdefault(row["type"], {})
+                bucket[key] = bucket.get(key, 0) + 1
+        label_by_key = {key: sub for key, _, _, sub in RIVAL_CATEGORIES}
+        stats["subtype_composition"] = {
+            vehicle: [
+                {"subtype": label_by_key[key] or "Other", "count": subtype_counts[vehicle][key]}
+                for key, _, v, _ in RIVAL_CATEGORIES
+                if v == vehicle and key in subtype_counts.get(vehicle, {})
+            ]
+            for vehicle in RIVAL_VEHICLES
+        }
 
         # Active racers (distinct commanders with activity in last 30 days)
         async with db.execute(

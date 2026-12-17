@@ -938,37 +938,38 @@ a:hover { text-decoration: underline; }
  * in utils.js; unknown tags fall back to the grey default.
  */
 .info-badge[data-tag] {
-  --tag-colour: #888;
-  border-color: var(--tag-colour);
-  color: color-mix(in srgb, var(--tag-colour) 55%, white);
-  background: color-mix(in srgb, var(--tag-colour) 18%, transparent);
+  border-color: var(--tag-colour, #888);
+  color: color-mix(in srgb, var(--tag-colour, #888) 55%, white);
+  background: color-mix(in srgb, var(--tag-colour, #888) 18%, transparent);
   font-weight: 600;
 }
 
-.info-badge[data-tag="DW3"] { --tag-colour: #6366f1; }
-.info-badge[data-tag="DR1"] { --tag-colour: #4f78ef; }
-.info-badge[data-tag="Colonia"] { --tag-colour: #5b76da; }
-.info-badge[data-tag="Remote"] { --tag-colour: #79839a; }
-.info-badge[data-tag="Circuit"] { --tag-colour: #4f7f59; }
-.info-badge[data-tag="Hill climb"] { --tag-colour: #e08a2e; }
-.info-badge[data-tag="Downhill"] { --tag-colour: #2fb0a4; }
-.info-badge[data-tag="Crater jump"] { --tag-colour: #e0533d; }
-.info-badge[data-tag="Crater cross"] { --tag-colour: #b06a3b; }
-.info-badge[data-tag="Parkour"] { --tag-colour: #e060a8; }
-.info-badge[data-tag="Rallycross"] { --tag-colour: #7f9a55; }
-.info-badge[data-tag="Tarmac circuit"] { --tag-colour: #6b8fb8; }
-.info-badge[data-tag="Off-road circuit"] { --tag-colour: #4fa05f; }
-.info-badge[data-tag="Tower climb"] { --tag-colour: #9a62d8; }
-.info-badge[data-tag="Circumnavigation"] { --tag-colour: #2fa8d8; }
-.info-badge[data-tag="Agility"] { --tag-colour: #d048d0; }
-.info-badge[data-tag="Endurance"] { --tag-colour: #d8b020; }
-.info-badge[data-tag="Biathlon"] { --tag-colour: #f0806a; }
-.info-badge[data-tag="Mountain climb"] { --tag-colour: #c4a574; }
-.info-badge[data-tag="Port"] { --tag-colour: #4aa3e0; }
-.info-badge[data-tag="Canyon"] { --tag-colour: #c8683a; }
-.info-badge[data-tag="Pylon"] { --tag-colour: #e8d040; }
-.info-badge[data-tag="Speedbowl"] { --tag-colour: #8a6ae0; }
-.info-badge[data-tag="Buckyball"] { --tag-colour: #50d0a0; }
+[data-tag="DW3"] { --tag-colour: #6366f1; }
+[data-tag="DR1"] { --tag-colour: #4f78ef; }
+[data-tag="Colonia"] { --tag-colour: #5b76da; }
+[data-tag="Remote"] { --tag-colour: #79839a; }
+[data-tag="Circuit"] { --tag-colour: #4f7f59; }
+[data-tag="Hill climb"] { --tag-colour: #e08a2e; }
+[data-tag="Downhill"] { --tag-colour: #2fb0a4; }
+[data-tag="Crater jump"] { --tag-colour: #e0533d; }
+[data-tag="Crater cross"] { --tag-colour: #b06a3b; }
+[data-tag="Parkour"] { --tag-colour: #e060a8; }
+[data-tag="Rallycross"] { --tag-colour: #7f9a55; }
+[data-tag="Tarmac circuit"] { --tag-colour: #6b8fb8; }
+[data-tag="Off-road circuit"] { --tag-colour: #4fa05f; }
+[data-tag="Tower climb"] { --tag-colour: #9a62d8; }
+[data-tag="Circumnavigation"] { --tag-colour: #2fa8d8; }
+[data-tag="Agility"] { --tag-colour: #d048d0; }
+[data-tag="Endurance"] { --tag-colour: #d8b020; }
+[data-tag="Biathlon"] { --tag-colour: #f0806a; }
+[data-tag="Mountain climb"] { --tag-colour: #c4a574; }
+[data-tag="Port"] { --tag-colour: #4aa3e0; }
+[data-tag="Canyon"] { --tag-colour: #c8683a; }
+[data-tag="Pylon"] { --tag-colour: #e8d040; }
+[data-tag="Speedbowl"] { --tag-colour: #8a6ae0; }
+[data-tag="Buckyball"] { --tag-colour: #50d0a0; }
+
+.seg-tag { background: var(--tag-colour, #888); }
 
 /* Daylight state badge variants */
 a.info-badge { text-decoration: none; }

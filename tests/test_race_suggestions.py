@@ -93,7 +93,7 @@ class RaceSuggestionsTests(unittest.IsolatedAsyncioTestCase):
         db = await get_db()
         try:
             await db.execute(
-                "UPDATE locations SET type = 'SRV', tags = 'Circuit' WHERE key = 'odd'"
+                "UPDATE locations SET type = 'SRV', tags = 'Off-road circuit' WHERE key = 'odd'"
             )
             await db.execute(
                 "UPDATE locations SET type = 'SHIP', multi_mode = 1, tags = 'Remote' WHERE key = 'even'"
@@ -103,10 +103,10 @@ class RaceSuggestionsTests(unittest.IsolatedAsyncioTestCase):
                 "INSERT INTO locations (key, name, type, tags) VALUES ('dw3-race', 'DW3 Race', 'SHIP', 'DW3')"
             )
             await db.execute(
-                "INSERT INTO locations (key, name, type, tags) VALUES ('circuit-extra', 'Circuit Extra', 'SRV', 'Circuit')"
+                "INSERT INTO locations (key, name, type, tags) VALUES ('circuit-extra', 'Circuit Extra', 'SRV', 'Off-road circuit')"
             )
             await db.executemany(
-                "INSERT INTO locations (key, name, type, tags) VALUES (?, ?, 'SRV', 'Circuit')",
+                "INSERT INTO locations (key, name, type, tags) VALUES (?, ?, 'SRV', 'Off-road circuit')",
                 [
                     ("circuit-third", "Circuit Third"),
                     ("circuit-fourth", "Circuit Fourth"),
@@ -158,9 +158,9 @@ class RaceSuggestionsTests(unittest.IsolatedAsyncioTestCase):
 
         all_categories = {item["key"]: item for item in await get_rivals("A")}
         all_rivals = {key: item["rivals"] for key, item in all_categories.items()}
-        circuit_rivals = all_rivals["srv_circuit"]
-        self.assertEqual(all_categories["srv_circuit"]["races_competed"], 5)
-        self.assertEqual(all_categories["srv_circuit"]["ahead_percentage"], 33)
+        circuit_rivals = all_rivals["srv_off_road_circuit"]
+        self.assertEqual(all_categories["srv_off_road_circuit"]["races_competed"], 5)
+        self.assertEqual(all_categories["srv_off_road_circuit"]["ahead_percentage"], 33)
         self.assertEqual(
             [rival["commander"] for rival in circuit_rivals],
             ["H", "B", "C", "D", "G"],
@@ -173,18 +173,18 @@ class RaceSuggestionsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(circuit_rivals[-1]["behind_count"], 0)
         self.assertNotIn("E", [rival["commander"] for rival in circuit_rivals])
         self.assertNotIn("I", [rival["commander"] for rival in circuit_rivals])
-        self.assertEqual(all_categories["srv_non_circuit"]["races_competed"], 1)
-        self.assertEqual(all_categories["srv_non_circuit"]["ahead_percentage"], 0)
-        self.assertEqual(all_rivals["ship_buckyball"], [])
-        self.assertEqual(all_rivals["ship_canyon"], [])
-        self.assertEqual(all_rivals["on_foot"], [])
+        self.assertEqual(all_categories["srv_other"]["races_competed"], 1)
+        self.assertEqual(all_categories["srv_other"]["ahead_percentage"], 0)
+        self.assertEqual(all_rivals["ship_multi"], [])
+        self.assertEqual(all_rivals["ship_other"], [])
+        self.assertEqual(all_rivals["onfoot_other"], [])
 
         bubble_categories = {item["key"]: item for item in await get_rivals("A", bubble_only=True)}
         bubble_rivals = {key: item["rivals"] for key, item in bubble_categories.items()}
-        self.assertEqual(bubble_rivals["ship_buckyball"], [])
-        self.assertEqual(bubble_rivals["ship_canyon"], [])
-        self.assertEqual(bubble_rivals["srv_circuit"][0]["commander"], "H")
-        self.assertEqual(bubble_categories["ship_canyon"]["races_competed"], 0)
+        self.assertEqual(bubble_rivals["ship_multi"], [])
+        self.assertEqual(bubble_rivals["ship_other"], [])
+        self.assertEqual(bubble_rivals["srv_off_road_circuit"][0]["commander"], "H")
+        self.assertEqual(bubble_categories["ship_other"]["races_competed"], 0)
 
     async def test_page_and_api_routes(self):
         async with httpx.AsyncClient(

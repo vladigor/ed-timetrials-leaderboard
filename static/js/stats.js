@@ -649,12 +649,30 @@ function renderCompositionVisual(data) {
       { label: 'Fighter', value: Number(data.fighter_races || 0), className: 'seg-fighter' },
       { label: 'On Foot', value: Number(data.onfoot_races || 0), className: 'seg-onfoot' },
     ]),
+    ...renderSubtypeCompositionCards(data.subtype_composition),
     renderStackedBarVisual('Active vs Inactive (30d)', [
       { label: 'Active (30d)', value: activeRaces, className: 'seg-active' },
       { label: 'Inactive', value: inactiveRaces, className: 'seg-inactive' },
     ]),
     '</div>',
   ].join('');
+}
+
+function renderSubtypeCompositionCards(composition) {
+  const vehicles = [
+    ['SRV', 'SRV Race Sub-types'],
+    ['SHIP', 'Ship Race Sub-types'],
+    ['FIGHTER', 'Fighter Race Sub-types'],
+    ['ONFOOT', 'On Foot Race Sub-types'],
+  ];
+  return vehicles.map(([vehicle, title]) => renderStackedBarVisual(
+    title,
+    ((composition || {})[vehicle] || []).map(row => ({
+      label: row.subtype,
+      value: row.count,
+      tag: row.subtype,
+    })),
+  ));
 }
 
 function renderParticipantsPerRaceCard(participantGroups) {
@@ -837,18 +855,27 @@ function renderHorizontalBarsCardVisual(title, rows, labelFn, valueFn, colorClas
   return `<div class="trend-composition-panel"><h3 class="stacked-title">${title}</h3><ul class="hbar-list">${bars}</ul></div>`;
 }
 
+// Segments are coloured either by a fixed class or by a race tag (data-tag, see style.css)
+function segClass(seg) {
+  return seg.tag ? 'seg-tag' : seg.className;
+}
+
+function segAttr(seg) {
+  return seg.tag ? ` data-tag="${esc(seg.tag)}"` : '';
+}
+
 function renderStackedBarVisual(title, segments) {
   const total = segments.reduce((sum, s) => sum + Number(s.value || 0), 0);
   const totalSafe = total > 0 ? total : 1;
   const bar = segments.map(seg => {
     const value = Number(seg.value || 0);
     const pct = (value / totalSafe) * 100;
-    return `<div class="stacked-segment ${seg.className}" style="width:${pct.toFixed(2)}%" title="${seg.label}: ${value} (${pct.toFixed(1)}%)"></div>`;
+    return `<div class="stacked-segment ${segClass(seg)}"${segAttr(seg)} style="width:${pct.toFixed(2)}%" title="${seg.label}: ${value} (${pct.toFixed(1)}%)"></div>`;
   }).join('');
   const legend = segments.map(seg => {
     const value = Number(seg.value || 0);
     const pct = (value / totalSafe) * 100;
-    return `<li class="stacked-legend-item"><span class="stacked-swatch ${seg.className}"></span><span class="stacked-legend-label">${seg.label}</span><span class="stacked-legend-value">${value} (${pct.toFixed(1)}%)</span></li>`;
+    return `<li class="stacked-legend-item"><span class="stacked-swatch ${segClass(seg)}"${segAttr(seg)}></span><span class="stacked-legend-label">${seg.label}</span><span class="stacked-legend-value">${value} (${pct.toFixed(1)}%)</span></li>`;
   }).join('');
   return `<article class="stacked-card"><h3 class="stacked-title">${title}</h3><div class="stacked-track">${bar}</div><ul class="stacked-legend">${legend}</ul></article>`;
 }

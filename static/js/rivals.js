@@ -23,7 +23,12 @@ async function loadRivals() {
   }
 }
 
-function render(categories) {
+function render(allCategories) {
+  const categories = allCategories.filter(category => category.races_competed > 0);
+  if (!categories.length) {
+    container.innerHTML = '<p class="empty-state">You haven\'t competed in any races yet.</p>';
+    return;
+  }
   categoryNav.innerHTML = categories.map((category, index) => `
     <a href="#rivals-category-${index}">${esc(category.label)}</a>
   `).join('');

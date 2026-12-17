@@ -187,12 +187,12 @@ asyncio.run(check())
                 more = [link["href"] for link in parser.links["more"]]
                 feedback = next(link for link in footer if link["label"] == "Feedback & bugs")
                 menu_only = [
-                    {"href": "/best-races", "label": "Best Races"},
+                    {"href": "/best-races", "label": "Your Best Races"},
                     {"href": "/active-racers", "label": "Active Racers"},
                     {"href": "/guide", "label": "Racing Guide"},
                     {"href": "/community", "label": "Community"},
                     {"href": "/challenges", "label": "Challenges"},
-                    {"href": "/today", "label": "Race picker"},
+                    {"href": "/today", "label": "Race Picker"},
                     {"href": "/thefts", "label": "Thefts"},
                     {"href": "/creators", "label": "Creators"},
                     {"href": "/cafe-saturday", "label": "Cafe Sat"},
