@@ -12,11 +12,13 @@
 ] %}
 {% set header_urls = header_pages | map(attribute=0) | list %}
 {% set more_pages = footer_pages + [
-  ('/best-races', 'Best Races'), ('/active-racers', 'Active Racers'), ('/guide', 'Racing Guide'),
+  ('/active-racers', 'Active Racers'), ('/guide', 'Racing Guide'),
   ('/community', 'Community'), ('/challenges', 'Challenges'),
-  ('/today', 'Race picker'), ('/thefts', 'Thefts'), ('/creators', 'Creators'),
+  ('/today', 'Race Picker'), ('/thefts', 'Thefts'), ('/creators', 'Creators'),
   ('/cafe-saturday', 'Cafe Saturday'), ('/hubs', 'Hubs')
 ] %}
+  <!-- ('/best-races', 'Your Best Races'), -->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>

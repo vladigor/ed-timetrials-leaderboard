@@ -188,11 +188,11 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Content-Security-Policy"] = "; ".join(
         (
             "default-src 'self'",
-            f"script-src 'self' 'nonce-{csp_nonce}' https://cdn.jsdelivr.net https://unpkg.com",
+            f"script-src 'self' 'nonce-{csp_nonce}' https://cdn.jsdelivr.net https://unpkg.com https://cloud.umami.is",
             "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://unpkg.com",
             "img-src 'self' data: blob: https:",
             "font-src 'self' data: https://cdnjs.cloudflare.com",
-            "connect-src 'self'",
+            "connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev",
             "frame-src 'self' https://www.youtube-nocookie.com",
             "frame-ancestors 'self'",
             "object-src 'none'",
