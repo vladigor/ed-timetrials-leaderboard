@@ -394,6 +394,8 @@ async def get_rivals(commander: str, bubble_only: bool = False) -> list[dict]:
         key: {
             "key": key,
             "label": label,
+            "vehicle": label.split(" - ", 1)[0],
+            "subtype": label.split(" - ", 1)[1],
             "rivals": [],
             "races_competed": 0,
             "ahead_percentage": 0,

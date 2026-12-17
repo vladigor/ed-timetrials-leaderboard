@@ -2882,9 +2882,22 @@ a.info-badge:hover { opacity: .8; }
 
 .rivals-category-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1rem;
+  flex-direction: column;
+  gap: .4rem;
   margin: -0.5rem 0 1.5rem;
+}
+
+.rivals-nav-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .3rem 1rem;
+}
+
+.rivals-nav-vehicle {
+  flex: 0 0 4.5rem;
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
 .rivals-category-nav a {

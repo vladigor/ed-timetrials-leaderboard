@@ -29,8 +29,19 @@ function render(allCategories) {
     container.innerHTML = '<p class="empty-state">You haven\'t competed in any races yet.</p>';
     return;
   }
-  categoryNav.innerHTML = categories.map((category, index) => `
-    <a href="#rivals-category-${index}">${esc(category.label)}</a>
+  // One line per vehicle; each link shows just the sub-type
+  const byVehicle = new Map();
+  categories.forEach((category, index) => {
+    if (!byVehicle.has(category.vehicle)) byVehicle.set(category.vehicle, []);
+    byVehicle.get(category.vehicle).push(
+      `<a href="#rivals-category-${index}">${esc(category.subtype)}</a>`
+    );
+  });
+  categoryNav.innerHTML = [...byVehicle].map(([vehicle, links]) => `
+    <div class="rivals-nav-row">
+      <span class="rivals-nav-vehicle">${esc(vehicle)}</span>
+      ${links.join('')}
+    </div>
   `).join('');
   container.innerHTML = categories.map((category, index) => `
     <section class="rivals-category">
