@@ -911,8 +911,9 @@ async def api_rivals(
 async def api_best_races(
     commander: str = Query(..., min_length=1),
     min_entries: int = Query(BEST_RACES_MIN_ENTRIES, ge=2, le=1000),
+    year: int | None = Query(None, ge=1000, le=9999),
 ):
-    return await get_best_races(commander=commander, min_entries=min_entries)
+    return await get_best_races(commander=commander, min_entries=min_entries, year=year)
 
 
 @app.get("/api/races/new")

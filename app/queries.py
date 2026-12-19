@@ -532,6 +532,25 @@ _BEST_TIMES_CTE = """
     )
 """
 
+# Elite Dangerous years run 1286 ahead of real years (2014 = 3300, 2026 = 3312)
+GAME_YEAR_OFFSET = 1286
+GAME_YEAR_BASE = 3300
+
+# Within a single year the pruned `results` table is not enough, so use the full history
+_BEST_TIMES_IN_YEAR_CTE = """
+    best AS (
+        SELECT location, name COLLATE NOCASE AS ckey, MIN(name) AS name, MIN(time) AS best_time
+        FROM results_history
+        WHERE updated >= ? AND updated < ?
+        GROUP BY location, name COLLATE NOCASE
+    )
+"""
+
+
+def normalize_year(year: int) -> int:
+    """Accept a real year (2026) or an in-game year (3312) and return the real year."""
+    return year - GAME_YEAR_OFFSET if year >= GAME_YEAR_BASE else year
+
 
 def score_best_race(
     total: int, beaten: int, top_faced: int, top_beaten: int, margin_pct: float = 0.0
@@ -552,12 +571,23 @@ def score_best_race(
     return 0.35 * field + 0.35 * top + 0.3 * margin
 
 
-async def get_best_races(commander: str, min_entries: int = BEST_RACES_MIN_ENTRIES) -> dict:
+async def get_best_races(
+    commander: str, min_entries: int = BEST_RACES_MIN_ENTRIES, year: int | None = None
+) -> dict:
     """Rank a commander's races by achievement, measured against peers and top racers.
 
     Top racers are commanders with at least TOP_RACER_MIN_MEDALS podium finishes or
-    TOP_RACER_MIN_GOLD wins. Only races with at least ``min_entries`` pilots are considered.
+    TOP_RACER_MIN_GOLD wins, judged on all-time results. Only races with at least
+    ``min_entries`` pilots are considered. If ``year`` is given (real or in-game year), only
+    results achieved in that year are used for the commander and their peers.
     """
+    if year is not None:
+        year = normalize_year(year)
+        best_cte = _BEST_TIMES_IN_YEAR_CTE
+        year_params: tuple = (f"{year:04d}-01-01", f"{year + 1:04d}-01-01")
+    else:
+        best_cte = _BEST_TIMES_CTE
+        year_params = ()
     db = await get_db()
     try:
         async with db.execute(
@@ -578,14 +608,14 @@ async def get_best_races(commander: str, min_entries: int = BEST_RACES_MIN_ENTRI
 
         async with db.execute(
             f"""
-            WITH {_BEST_TIMES_CTE}
+            WITH {best_cte}
             SELECT b.location, b.name, b.best_time, l.name AS race_name, l.type AS race_type,
                 l.tags AS race_tags
             FROM best b
             JOIN locations l ON l.key = b.location
             WHERE b.location IN (SELECT location FROM best WHERE ckey = ?)
             """,
-            (commander,),
+            (*year_params, commander),
         ) as cursor:
             rows = await cursor.fetchall()
     finally:
@@ -655,6 +685,8 @@ async def get_best_races(commander: str, min_entries: int = BEST_RACES_MIN_ENTRI
     return {
         "commander": resolved_name or commander,
         "min_entries": min_entries,
+        "year": year,
+        "game_year": None if year is None else year + GAME_YEAR_OFFSET,
         "top_racers": sorted(top_racers.values()),
         "top_racer_min_medals": TOP_RACER_MIN_MEDALS,
         "top_racer_min_gold": TOP_RACER_MIN_GOLD,

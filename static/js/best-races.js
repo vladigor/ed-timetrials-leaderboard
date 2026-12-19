@@ -10,11 +10,24 @@ const hideRemoteCheckbox = document.getElementById('filter-hide-dw3');
 const explainer = document.getElementById('best-races-explainer');
 const PAGE_SIZE = 25;
 
+const queryParams = new URLSearchParams(location.search);
 const commander = (
-  new URLSearchParams(location.search).get('commander')
+  queryParams.get('commander')
+  || queryParams.get('cmdr')
   || localStorage.getItem('tt_filter_cmdr')
   || ''
 ).trim();
+
+const GAME_YEAR_OFFSET = 1286;
+const GAME_YEAR_BASE = 3300;
+const currentYear = new Date().getUTCFullYear();
+const normaliseYear = year => (year >= GAME_YEAR_BASE ? year - GAME_YEAR_OFFSET : year);
+let selectedYear = /^\d{4}$/.test(queryParams.get('year') || '') ? normaliseYear(Number(queryParams.get('year'))) : null;
+
+const yearCheckbox = document.getElementById('filter-year');
+document.getElementById('filter-year-text').textContent = `${currentYear + GAME_YEAR_OFFSET} only`;
+document.getElementById('filter-year-label').title = `Only count results achieved in ${currentYear + GAME_YEAR_OFFSET} (${currentYear})`;
+yearCheckbox.checked = selectedYear === currentYear;
 
 hideRemoteCheckbox.checked = localStorage.getItem('tt_filter_hide_dw3') === '1';
 
@@ -31,6 +44,7 @@ async function load() {
   try {
     const minEntries = Math.max(2, parseInt(minEntriesInput.value, 10) || 8);
     const params = new URLSearchParams({ commander, min_entries: String(minEntries) });
+    if (selectedYear) params.set('year', String(selectedYear));
     const response = await fetch(`/api/best-races?${params}`);
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
     data = await response.json();
@@ -49,7 +63,7 @@ function render() {
   );
   const topNames = data.top_racers.map(name => esc(name)).join(', ');
   const hl = value => `<strong class="pct-highlight">${value}</strong>`;
-  intro.innerHTML = `Races ranked by how well ${hl(esc(data.commander))} did against the field and against the top racers (${topNames}) — commanders with ${hl(data.top_racer_min_medals + '+')} podium finishes or ${hl(data.top_racer_min_gold + '+')} wins. Only races with at least ${hl(data.min_entries)} pilots are included.`;
+  intro.innerHTML = `Races ranked by how well ${hl(esc(data.commander))} did against the field and against the top racers (${topNames}) — commanders with ${hl(data.top_racer_min_medals + '+')} podium finishes or ${hl(data.top_racer_min_gold + '+')} wins. Only races with at least ${hl(data.min_entries)} pilots are included.${data.year ? ` Only results achieved in ${hl(data.year)} (${hl(data.game_year)}) are counted.` : ''}`;
 
   explainer.querySelectorAll('[data-fill]').forEach(el => { el.textContent = data[el.dataset.fill]; });
   explainer.hidden = false;
@@ -106,6 +120,14 @@ minEntriesInput.addEventListener('input', () => {
   debounce = setTimeout(load, 400);
 });
 typeFilter.addEventListener('change', () => data && render());
+yearCheckbox.addEventListener('change', () => {
+  selectedYear = yearCheckbox.checked ? currentYear : null;
+  const url = new URL(location.href);
+  if (selectedYear) url.searchParams.set('year', String(selectedYear + GAME_YEAR_OFFSET));
+  else url.searchParams.delete('year');
+  history.replaceState(null, '', url);
+  load();
+});
 hideRemoteCheckbox.addEventListener('change', () => {
   localStorage.setItem('tt_filter_hide_dw3', hideRemoteCheckbox.checked ? '1' : '0');
   if (data) render();

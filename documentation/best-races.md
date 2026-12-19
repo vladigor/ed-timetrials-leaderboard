@@ -1,6 +1,8 @@
 # Best Races
 
-The Best Races page (`/best-races`, data from `/api/best-races?commander=…&min_entries=8`) ranks the races where a commander has achieved the most, judged against their peers.
+The Best Races page (`/best-races`, data from `/api/best-races?commander=…&min_entries=8`) ranks the races where a commander has achieved the most, judged against their peers. The page accepts either `?commander=NAME` or `?cmdr=NAME` (`commander` wins if both are given), falling back to the selected profile.
+
+Add `year=` (also accepted by the API) to count only results achieved in that year. Both real years and in-game years work: `2026` and `3312` are equivalent (in-game year = real year + 1286, and any value of 3300 or more is converted). With a year, results come from `results_history` so every submission in that year is considered. The top racers are still defined on all-time results. The page also has a checkbox labelled with the current in-game year (e.g. `3312`) which applies the current year's filter; the label rolls over automatically each January.
 
 ## What is considered
 

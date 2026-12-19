@@ -80,6 +80,31 @@ class BestRacesTests(unittest.IsolatedAsyncioTestCase):
         r1 = next(r for r in result["races"] if r["key"] == "r1")
         self.assertEqual([t["commander"] for t in r1["top_racers"]], ["TOP", "F0"])
 
+    async def test_year_filter_accepts_real_and_game_years(self):
+        db = await get_db()
+        try:
+            await db.executescript("""
+                CREATE TABLE results_history (
+                    id INTEGER PRIMARY KEY, location TEXT, name TEXT, time INTEGER, updated TEXT
+                );
+                INSERT INTO results_history (location, name, time, updated) VALUES
+                    ('r5', 'ME', 500, '2025-06-01 10:00:00.000000'),
+                    ('r5', 'ME', 90, '2026-03-01 10:00:00.000000'),
+                    ('r5', 'G0', 100, '2026-02-01 10:00:00.000000'),
+                    ('r5', 'G1', 80, '2025-02-01 10:00:00.000000');
+            """)
+            await db.commit()
+        finally:
+            await db.close()
+        by_real = await get_best_races("ME", min_entries=2, year=2026)
+        by_game = await get_best_races("ME", min_entries=2, year=3312)
+        self.assertEqual(by_real, by_game)
+        self.assertEqual((by_real["year"], by_real["game_year"]), (2026, 3312))
+        race = by_real["races"][0]
+        self.assertEqual((race["key"], race["position"], race["total_entries"]), ("r5", 1, 2))
+        older = await get_best_races("ME", min_entries=2, year=2025)
+        self.assertEqual(older["races"][0]["position"], 2)
+
     async def test_small_races_excluded_until_min_entries_lowered(self):
         keys = lambda r: {race["key"] for race in r["races"]}  # noqa: E731
         self.assertNotIn("r4", keys(await get_best_races("ME", min_entries=5)))
