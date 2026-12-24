@@ -2296,5 +2296,23 @@
         "url": "https://www.youtube.com/watch?v=dZyDQzou7pg"
       }
     ]
+  },
+  "VLADIGOR-Malakar Bar Dash": {
+    "map": {
+      "thumbnail": "maps/thumbnails/Malakar Bar Dash.png",
+      "target": "maps/Malakar Bar Dash.png"
+    },
+    "links": [
+      {
+        "label": "Preview video of the jump",
+        "type": "video",
+        "url": "https://youtu.be/ODy7eFNzKC0"
+      },
+      {
+        "label": "Route schematic",
+        "type": "image",
+        "url": "/maps/malakar_bar_dash_route.png"
+      }
+    ]
   }
 }
