@@ -2314,5 +2314,17 @@
         "url": "/maps/malakar_bar_dash_route.png"
       }
     ]
+  },
+  "MOHAUPT-_Herbig Lantern Crater Route": {
+    "map": {
+      "thumbnail": "maps/thumbnails/herbig_lantern_crater.png",
+      "target": "maps/herbig_lantern_crater.png"
+    }
+  },
+  "VLADIGOR-The Uninvited Visitors": {
+    "map": {
+      "thumbnail": "maps/thumbnails/The_Uninvited_Visitors.jpg",
+      "target": "maps/The_Uninvited_Visitors.jpg"
+    }
   }
 }
