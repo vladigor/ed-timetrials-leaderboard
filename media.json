@@ -486,7 +486,14 @@
     "map": {
       "thumbnail": "maps/thumbnails/dw3_motordrome.png",
       "target": "maps/dw3_motordrome.png"
-    }
+    },
+    "links": [
+      {
+        "label": "Demo video",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=wKgfZiMcF0o&t=13s"
+      }
+    ]
   },
   "ALEXFIGHTER-DW3 Rendezvous Rally 12": {
     "map": {
