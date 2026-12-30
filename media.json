@@ -2326,5 +2326,18 @@
       "thumbnail": "maps/thumbnails/The_Uninvited_Visitors.jpg",
       "target": "maps/The_Uninvited_Visitors.jpg"
     }
+  },
+  "DUCK0-COLGRAVE_BONECRUSHER": {
+    "links": [
+      {
+        "label": "Demo video",
+        "type": "video",
+        "url": "https://www.youtube.com/watch?v=VIwk9KNS2TA"
+      }
+    ],
+    "map": {
+      "thumbnail": "maps/thumbnails/colgrave_bonecrusher.jpg",
+      "target": "maps/colgrave_bonecrusher.jpg"
+    }
   }
 }
