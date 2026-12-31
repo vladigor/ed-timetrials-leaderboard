@@ -2346,5 +2346,11 @@
       "thumbnail": "maps/thumbnails/colgrave_bonecrusher.jpg",
       "target": "maps/colgrave_bonecrusher.jpg"
     }
+  },
+  "VLADIGOR-3312 Elite Racers Tribute": {
+    "map": {
+      "thumbnail": "maps/thumbnails/tully_landing.png",
+      "target": "maps/tully_landing.png"
+    }
   }
 }
