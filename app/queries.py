@@ -521,6 +521,8 @@ async def get_rivals(commander: str, bubble_only: bool = False) -> list[dict]:
 
 TOP_RACER_MIN_MEDALS = 50
 TOP_RACER_MIN_GOLD = 15
+TOP_RACER_MAX = 7
+TOP_RACER_EXCLUDED = ("VLADIGOR",)
 BEST_RACES_MIN_ENTRIES = 8
 BEST_RACES_MARGIN_CAP_PCT = 20
 
@@ -577,9 +579,11 @@ async def get_best_races(
     """Rank a commander's races by achievement, measured against peers and top racers.
 
     Top racers are commanders with at least TOP_RACER_MIN_MEDALS podium finishes or
-    TOP_RACER_MIN_GOLD wins, judged on all-time results. Only races with at least
-    ``min_entries`` pilots are considered. If ``year`` is given (real or in-game year), only
-    results achieved in that year are used for the commander and their peers.
+    TOP_RACER_MIN_GOLD wins, judged on all-time results. At most TOP_RACER_MAX are used
+    (most wins first, then most podiums) and TOP_RACER_EXCLUDED names are never included.
+    Only races with at least ``min_entries`` pilots are considered. If ``year`` is given
+    (real or in-game year), only results achieved in that year are used for the commander
+    and their peers.
     """
     if year is not None:
         year = normalize_year(year)
@@ -599,10 +603,13 @@ async def get_best_races(
                 FROM best
             )
             SELECT MIN(name) AS name FROM positions
+            WHERE ckey NOT IN ({",".join("?" * len(TOP_RACER_EXCLUDED))})
             GROUP BY ckey
             HAVING SUM(position <= 3) >= ? OR SUM(position = 1) >= ?
+            ORDER BY SUM(position = 1) DESC, SUM(position <= 3) DESC, MIN(name)
+            LIMIT ?
             """,
-            (TOP_RACER_MIN_MEDALS, TOP_RACER_MIN_GOLD),
+            (*TOP_RACER_EXCLUDED, TOP_RACER_MIN_MEDALS, TOP_RACER_MIN_GOLD, TOP_RACER_MAX),
         ) as cursor:
             top_racers = {row["name"].casefold(): row["name"] for row in await cursor.fetchall()}
 
@@ -690,6 +697,7 @@ async def get_best_races(
         "top_racers": sorted(top_racers.values()),
         "top_racer_min_medals": TOP_RACER_MIN_MEDALS,
         "top_racer_min_gold": TOP_RACER_MIN_GOLD,
+        "top_racer_max": TOP_RACER_MAX,
         "margin_cap_pct": BEST_RACES_MARGIN_CAP_PCT,
         "races": races,
     }

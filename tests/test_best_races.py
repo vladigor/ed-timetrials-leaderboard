@@ -105,6 +105,33 @@ class BestRacesTests(unittest.IsolatedAsyncioTestCase):
         older = await get_best_races("ME", min_entries=2, year=2025)
         self.assertEqual(older["races"][0]["position"], 2)
 
+    async def test_top_racers_capped_ranked_and_exclude_vladigor(self):
+        db = await get_db()
+        try:
+            await db.execute("DELETE FROM results")
+            rows = []
+            # Each racer wins a different number of races; VLADIGOR wins the most.
+            for n, name in enumerate(["VLADIGOR", "A", "B", "C", "D", "E", "F"]):
+                for w in range(7 - n):
+                    race = f"w_{name}_{w}"
+                    await db.execute(
+                        "INSERT INTO locations (key, name) VALUES (?, ?)", (race, race)
+                    )
+                    rows += [(race, name, 100)] + [(race, f"X{i}", 200 + i) for i in range(3)]
+            await db.execute("INSERT INTO locations (key, name) VALUES ('me', 'Me')")
+            rows += [("me", "ME", 150)] + [("me", name, 100) for name in "ABCDEF"]
+            await db.executemany(
+                "INSERT INTO results (location, name, time) VALUES (?, ?, ?)", rows
+            )
+            await db.commit()
+        finally:
+            await db.close()
+        with patch("app.queries.TOP_RACER_MIN_GOLD", 1):
+            result = await get_best_races("ME", min_entries=2)
+        self.assertEqual(result["top_racers"], ["A", "B", "C", "D", "E"])
+        me_race = next(r for r in result["races"] if r["key"] == "me")
+        self.assertEqual(len(me_race["top_racers"]), 5)
+
     async def test_small_races_excluded_until_min_entries_lowered(self):
         keys = lambda r: {race["key"] for race in r["races"]}  # noqa: E731
         self.assertNotIn("r4", keys(await get_best_races("ME", min_entries=5)))

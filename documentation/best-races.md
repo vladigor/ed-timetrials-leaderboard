@@ -8,7 +8,7 @@ Add `year=` (also accepted by the API) to count only results achieved in that ye
 
 - Every race the commander has a result in, using each pilot's fastest stored time.
 - Only races with at least `min_entries` pilots (default 8), because success is relative to the field.
-- **Top racers** are commanders with at least 50 podium finishes (1st–3rd) or at least 15 wins across all races. The commander being viewed is never counted as their own rival.
+- **Top racers** are commanders with at least 50 podium finishes (1st–3rd) or at least 15 wins across all races. Only the 5 with the most wins (then most podiums) are used (`TOP_RACER_MAX`), and VLADIGOR is never included (`TOP_RACER_EXCLUDED`). The commander being viewed is never counted as their own rival.
 
 ## Score
 
