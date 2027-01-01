@@ -2352,5 +2352,77 @@
       "thumbnail": "maps/thumbnails/tully_landing.png",
       "target": "maps/tully_landing.png"
     }
+  },
+  "VLADIGOR-Achenar Grand Tour": {
+    "map": {
+      "thumbnail": "maps/thumbnails/achenar_grand_tour.jpeg",
+      "target": "maps/achenar_grand_tour.jpeg"
+    }
+  },
+  "SO MUCH FOR SUBTLETY-DuvallAnvil": {
+    "map": {
+      "thumbnail": "maps/thumbnails/achenar_anvil.jpg",
+      "target": "maps/achenar_anvil.jpg"
+    }
+  },
+  "SO MUCH FOR SUBTLETY-DuvallAnvilSLF": {
+    "map": {
+      "thumbnail": "maps/thumbnails/achenar_anvil.jpg",
+      "target": "maps/achenar_anvil.jpg"
+    }
+  },
+  "GREAVES-Fortune's SLF": {
+    "map": {
+      "thumbnail": "hubs/achenar-imperial-throne/thumbnail/Imperial_Throne.png",
+      "target": "hubs/achenar-imperial-throne/Imperial_Throne.png"
+    }
+  },
+  "VLADIGOR-Fortune Agility Course": {
+    "map": {
+      "thumbnail": "maps/thumbnails/achenar_fortunes_weave.png",
+      "target": "maps/achenar_fortunes_weave.png"
+    }
+  },
+  "GREAVES-Fortune's Loss SRV": {
+    "map": {
+      "thumbnail": "hubs/achenar-imperial-throne/thumbnail/Imperial_Throne.png",
+      "target": "hubs/achenar-imperial-throne/Imperial_Throne.png"
+    }
+  },
+  "VLADIGOR-Imperial Throne High G Hill": {
+    "map": {
+      "thumbnail": "hubs/achenar-imperial-throne/thumbnail/Imperial_Throne.png",
+      "target": "hubs/achenar-imperial-throne/Imperial_Throne.png"
+    }
+  },
+  "GREAVES-Nishimura SRV": {
+    "map": {
+      "thumbnail": "maps/thumbnails/achenar_nishimuras_bar_dash.png",
+      "target": "maps/achenar_nishimuras_bar_dash.png"
+    }
+  },
+  "VLADIGOR-Nishimuras Conversion": {
+    "map": {
+      "thumbnail": "maps/thumbnails/achenar_nishimuras_conversion.png",
+      "target": "maps/achenar_nishimuras_conversion.png"
+    }
+  },
+  "GREAVES-Canyon Cruncher SRV": {
+    "map": {
+      "thumbnail": "maps/thumbnails/achenar_oblivions_grasp.png",
+      "target": "maps/achenar_oblivions_grasp.png"
+    }
+  },
+  "SO MUCH FOR SUBTLETY-PrincessParadeSHIP": {
+    "map": {
+      "thumbnail": "maps/thumbnails/achenar_parade.jpg",
+      "target": "maps/achenar_parade.jpg"
+    }
+  },
+  "SO MUCH FOR SUBTLETY-PrincessParadeDC": {
+    "map": {
+      "thumbnail": "maps/thumbnails/achenar_procession.jpg",
+      "target": "maps/achenar_procession.jpg"
+    }
   }
 }
