@@ -2391,8 +2391,8 @@
   },
   "VLADIGOR-Imperial Throne High G Hill": {
     "map": {
-      "thumbnail": "hubs/achenar-imperial-throne/thumbnail/Imperial_Throne.png",
-      "target": "hubs/achenar-imperial-throne/Imperial_Throne.png"
+      "thumbnail": "maps/thumbnails/achenar_high_g_hill.png",
+      "target": "maps/achenar_high_g_hill.png"
     }
   },
   "GREAVES-Nishimura SRV": {
